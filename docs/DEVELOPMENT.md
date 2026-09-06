@@ -827,6 +827,8 @@ corepack pnpm build
 
 归档只允许 tracked worktree 无差异时构建：
 
+构建归档和运行归档测试需要 Git，本次验收使用 Git for Windows `2.53.0.windows.3`；它不属于 EXE 日常启动依赖。Windows 深路径测试夹具只为新建的临时仓库设置 local `core.longpaths=true`，不调整主仓库、global 或系统配置。
+
 ```powershell
 cd backend
 uv run --no-sync python -m src.tools.build_release_archive `

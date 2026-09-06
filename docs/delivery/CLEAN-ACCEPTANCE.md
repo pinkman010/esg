@@ -28,6 +28,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/delivery/Invoke-
 - 每个隔离实例的 demo 库仍固定为 `esg_agent_demo`，不放宽 demo 安全校验。测试数据库另行隔离，迁移往返使用 `esg_agent_migration_test_` 前缀的临时库；不得使用现有业务库测试。
 - 不复制开发工作区 `.env`、`.venv`、`node_modules`、`.next`、数据库或 runtime；允许下载缓存不等于允许复制已安装项目依赖。
 - 记录 Docker Desktop、Engine、Compose、Windows PowerShell、.NET Framework、Python、uv、Node、Corepack、pnpm、数据库/扩展及浏览器实际版本，并核对 `delivery/toolchain-lock.json`。
+- 构建源码归档及执行包内完整测试还需要 Git；本次实测为 Git for Windows `2.53.0.windows.3`。接收方日常通过 EXE 启动不依赖 Git。归档测试仅在自己创建的临时仓库启用 `core.longpaths`，不要求修改系统、global 或项目 Git 配置。
 - 首次恢复可选择 PostgreSQL 15432、后端 18000、前端 13000 作为候选端口；执行前重新核对监听及 IPv4/IPv6 TCP 排除范围，备份恢复目标另选独立端口。不自动结束现有进程、不删除排除规则、不修改产品默认端口。
 - 失败时保留本次隔离目录、日志和 volume 供诊断，不自动清空重试；清理不得使用 `docker compose down -v`，不得触碰现有环境和原始资产。
 
