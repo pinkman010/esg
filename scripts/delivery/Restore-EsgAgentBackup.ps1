@@ -28,6 +28,39 @@ if (Test-Path -LiteralPath $processManifestPath) {
     if (-not $manifestText.TrimStart().StartsWith("{")) {
       throw "process manifest must be a JSON object"
     }
+    # ConvertFrom-Json overwrites duplicate keys. Check decoded property names in
+    # each JSON object first, using the JSON reader shared by PowerShell 5.1/7.
+    Add-Type -AssemblyName System.Runtime.Serialization
+    $jsonReader = [System.Runtime.Serialization.Json.JsonReaderWriterFactory]::CreateJsonReader(
+      [System.Text.Encoding]::UTF8.GetBytes($manifestText),
+      [System.Xml.XmlDictionaryReaderQuotas]::Max
+    )
+    try {
+      $objectKeys = @{}
+      while ($jsonReader.Read()) {
+        if ($jsonReader.NodeType -eq [System.Xml.XmlNodeType]::Element) {
+          $parentDepth = $jsonReader.Depth - 1
+          if ($objectKeys.ContainsKey($parentDepth)) {
+            # JSON names requiring XML mapping (including Unicode escapes) are
+            # exposed through the item attribute, already decoded by the reader.
+            $propertyName = $jsonReader.GetAttribute("item")
+            if ($null -eq $propertyName) { $propertyName = $jsonReader.LocalName }
+            if (-not $objectKeys[$parentDepth].Add($propertyName)) {
+              throw "duplicate JSON property"
+            }
+          }
+          if ($jsonReader.GetAttribute("type") -eq "object") {
+            $objectKeys[$jsonReader.Depth] = [System.Collections.Generic.HashSet[string]]::new(
+              [System.StringComparer]::OrdinalIgnoreCase
+            )
+          }
+        } elseif ($jsonReader.NodeType -eq [System.Xml.XmlNodeType]::EndElement) {
+          $objectKeys.Remove($jsonReader.Depth)
+        }
+      }
+    } finally {
+      $jsonReader.Close()
+    }
     $processManifest = $manifestText | ConvertFrom-Json
     if ($processManifest -isnot [System.Management.Automation.PSCustomObject] -or
         ($processManifest.schema_version -isnot [int] -and $processManifest.schema_version -isnot [long]) -or

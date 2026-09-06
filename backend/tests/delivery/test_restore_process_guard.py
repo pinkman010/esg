@@ -250,3 +250,63 @@ def test_restore_fails_closed_when_manifest_path_is_a_directory(tmp_path, powers
         "New-Item -ItemType Directory -Path $manifestPath | Out-Null\n",
     )
     assert result.startswith("RESTORE_RESULT=PROCESS_MANIFEST_INVALID:"), result
+
+
+@pytest.mark.parametrize("duplicate_key", ("backend", "BACKEND", r"\u0062ackend"))
+def test_restore_rejects_duplicate_service_keys(tmp_path, powershell, duplicate_key):
+    result = _run_restore(
+        tmp_path,
+        powershell,
+        rf"""
+$manifest.backend.pid = $livePid
+$manifest.backend.process_started_at_utc = $liveStart.ToString('o')
+$json = $manifest | ConvertTo-Json -Depth 8 -Compress
+$json = $json.Substring(0, $json.Length - 1) + ',"{duplicate_key}":null}}'
+[System.IO.File]::WriteAllText($manifestPath, $json)
+""",
+    )
+    assert result.startswith("RESTORE_RESULT=PROCESS_MANIFEST_INVALID:"), result
+
+
+@pytest.mark.parametrize("duplicate_key", ("pid", "PID", r"\u0070id"))
+def test_restore_rejects_duplicate_process_identity_keys(tmp_path, powershell, duplicate_key):
+    result = _run_restore(
+        tmp_path,
+        powershell,
+        rf"""
+$manifest.backend.pid = $livePid
+$manifest.backend.process_started_at_utc = $liveStart.ToString('o')
+$backendJson = $manifest.backend | ConvertTo-Json -Compress
+$backendJson = $backendJson.Substring(0, $backendJson.Length - 1) + ',"{duplicate_key}":2147483647}}'
+$manifest.backend = $null
+$json = ($manifest | ConvertTo-Json -Depth 8 -Compress).Replace('"backend":null', '"backend":' + $backendJson)
+[System.IO.File]::WriteAllText($manifestPath, $json)
+""",
+    )
+    assert result.startswith("RESTORE_RESULT=PROCESS_MANIFEST_INVALID:"), result
+
+
+def test_restore_rejects_duplicate_escaped_keys_inside_array_objects(tmp_path, powershell):
+    result = _run_restore(
+        tmp_path,
+        powershell,
+        r"""
+$json = $manifest | ConvertTo-Json -Depth 8 -Compress
+$json = $json.Substring(0, $json.Length - 1) + ',"metadata":[{"a b":1,"a\u0020b":2}]}'
+[System.IO.File]::WriteAllText($manifestPath, $json)
+""",
+    )
+    assert result.startswith("RESTORE_RESULT=PROCESS_MANIFEST_INVALID:"), result
+
+
+def test_restore_accepts_key_like_text_and_repeated_keys_in_distinct_objects(tmp_path, powershell):
+    result = _run_restore(
+        tmp_path,
+        powershell,
+        r"""
+$json = $manifest | ConvertTo-Json -Depth 8 -Compress
+$json = $json.Substring(0, $json.Length - 1) + ',"metadata":[{"item":"} , \"backend\":null, \"backend\":{}","a b":"pid","\u0061":"\\u0061"},{"item":"{", "a b":"\u4e2d\u6587","\u0061":"\u0000"}]}'
+[System.IO.File]::WriteAllText($manifestPath, $json)
+""",
+    )
+    assert result.startswith("RESTORE_RESULT=BACKUP_ARCHIVE_MISSING:"), result
