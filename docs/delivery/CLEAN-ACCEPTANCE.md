@@ -2,11 +2,24 @@
 
 ## 1. 当前状态
 
-截至 2026-09-06，Task 1–10 已完成工程实现和本机启动里程碑，源码与发布 ZIP 仍为候选。Task 11 已校准为下一步同机应用级隔离验收，当前待执行；在本清单完整执行并留存证据、取得用户发布批准前，不得把 1.5 标记为正式发布，不创建 `v1.5` tag，不发布托管平台 Release 或 push。
+截至 2026-09-06，Task 1–10 已完成工程实现和本机启动里程碑，源码与发布 ZIP 仍为候选。Task 11 正在执行同机应用级隔离验收；在本清单完整执行并留存证据、取得用户发布批准前，不得把 1.5 标记为正式发布，不创建 `v1.5` tag，不发布托管平台 Release 或 push。
 
 验收范围是在已满足系统依赖的 Windows 上，从 ZIP 在空项目目录、新 PostgreSQL 实例与新 volume 中恢复应用。允许复用已安装的系统工具、uv/Corepack/pnpm 下载缓存及 digest 匹配的镜像缓存，允许联网补齐锁定依赖，并记录实际使用情况。本清单不证明全新 Windows、无缓存或完全离线安装，不要求重装系统、清空缓存、自动升级 Docker Desktop 或制作 `setup.exe`。
 
-本机已有 `.env`、`.venv`、`node_modules`、数据库和 runtime 的自测不能代替本清单。`scripts/delivery/Invoke-CleanAcceptance.ps1` 尚待实现；恢复脚本的进程状态守卫及恢复后重新接回应用仍待修正与联调。以下内容是后续实施和验收要求，当前不构成已可自动执行的完整流程。详细实现和提交顺序见 [实施计划 Task 11](../plan/reproducible-delivery-and-migration-plan.md)。
+本机已有 `.env`、`.venv`、`node_modules`、数据库和 runtime 的自测不能代替本清单。自动编排入口为 `scripts/delivery/Invoke-CleanAcceptance.ps1`，恢复守卫校验当前进程清单、根目录、PID 与 UTC 启动时间，异常清单拒绝恢复。脚本实现与实际验收结论分开登记；执行事实见 [1.5 验收记录](../product/v1.5-reproducible-delivery-acceptance.md)，详细顺序见 [实施计划 Task 11](../plan/reproducible-delivery-and-migration-plan.md)。
+
+已完成维护者授权资产门禁、从干净 commit 生成候选 ZIP 后，运行：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/delivery/Invoke-CleanAcceptance.ps1 `
+  -ArchivePath tmp/release/esg-agent-1.5-windows-x64.zip `
+  -ChecksumPath tmp/release/esg-agent-1.5-SHA256SUMS.txt `
+  -RunId candidate-01 -Mode Full
+```
+
+默认使用首次环境 `15432/18000/13000`、恢复环境 `15433/18001/13001`。脚本先检查监听和系统排除范围；端口有冲突时由操作员通过 `PostgresPort`、`BackendPort`、`FrontendPort` 及对应 `Restore*Port` 参数明确指定，不自动停用其他服务。`Full` 包含解压目录完整门禁；最终 commit 的恢复复验可使用 `RecoveryOnly`，此模式不重跑完整测试，须引用候选完整门禁证据。
+
+证据保存在 `tmp/clean-acceptance/<run-id>/acceptance.json` 与 `logs/`；失败目录不得复用或覆盖。脚本停止本次前后端并保留数据库、volume 与日志，浏览器验收单独执行。依赖安装可能联网；运行时外部模型仍关闭。脚本不创建 tag、不 push、不发布 Release。
 
 ## 2. 隔离要求
 
@@ -31,7 +44,7 @@
 7. 通过 `ESG-Agent.exe --no-browser` 启动、`--status` 只读核对，并由 `Test-EsgAgent.ps1` 采集结构化 health。自动化设置 `ESG_AGENT_LAUNCHER_NONINTERACTIVE=1` 并等待退出、检查退出码；不要求交互窗口展示 JSON。
 8. 使用合成演示报告完成真实 HTTP 闭环：上传、metadata、分析、577 项范围、499 个独立判断、78 个上下文项、0 method pending、人工复核、整改、草稿、逐文件下载及审计。验收不生成正式输出。
 9. 同时核对空模型密钥、`OCR_ENABLED=false`、`EMBEDDING_ENABLED=false`、请求 `confirm_llm=false` 和 `enable_ocr=false`，以及 AI 建议为 0、无本次 OCR evidence、无本次 embedding 写入。配置、请求、数据库、日志和禁用分支测试相互印证零外部调用；安装联网单独记录。
-10. 通过 `ESG-Agent.exe --stop` 停止本目标前后端，再生成数据库及本次合成 runtime 备份。在第二个空项目及独立 PostgreSQL 实例中恢复到尚不存在的 `esg_agent_demo`；先以 `POSTGRES_DB=postgres` 启动该实例，不先建 demo 库再删除。验证并部署恢复运行文件到新目标的空 demo 运行目录，生成对应配置与前端构建清单，通过 EXE 重新启动，核对 health、revision、报告计数、下载文件哈希和审计记录。此完整接回流程仍待 Task 11 实现与联调。
+10. 通过 `ESG-Agent.exe --stop` 停止本目标前后端，再生成数据库及本次合成 runtime 备份。在第二个空项目及独立 PostgreSQL 实例中恢复到尚不存在的 `esg_agent_demo`；先以 `POSTGRES_DB=postgres` 启动该实例，不先建 demo 库再删除。验证并部署恢复运行文件到新目标的空 demo 运行目录，核对原 PDF 与导出相对路径均指向新 runtime；生成对应配置与前端构建清单，通过 EXE 重新启动，核对 health、revision、数据库各表记录指纹、原 PDF/导出下载哈希和审计记录。
 11. 在解压目录运行后端全量 pytest、Ruff，以及前端 `corepack pnpm test`、`corepack pnpm lint`、`corepack pnpm typecheck`、`corepack pnpm build`。为测试子进程显式设置独立 `TEST_DATABASE_URL`、`MIGRATION_TEST_DATABASE_URL`，清除 demo 环境覆盖；不全局强制 `APP_ENV=main`，不移动用户 `.env`。仅允许已登记的授权 Goldwind 资产测试跳过，migration 往返不得跳过；前端重建仍使用本目标实际 API 地址。
 12. 在记录版本的 Chrome/Edge 中检查桌面 1280×720、移动端 390×844、产品闭环与无新增 console error。人工双击解压目录 EXE，每次打开一次本机网页，连续点击不增加前后端 PID；`--status` 不写状态，`--stop` 只停止本目录服务。OCR 展示回归使用既有授权夹具或前端测试，不为展示调用 OCR。是否实际重启电脑单独记录。
 13. 停止本次验收目标前后端并确认端口释放，保留日志和 volume；如停止本次 PostgreSQL 容器，仍须保留 volume。核对现有应用与原数据卷未受影响。候选记录提交后，从最终 commit 重建并复验 manifest、空库 migration、health、合成闭环与备份恢复，再形成旁路证明。
@@ -65,7 +78,7 @@
 - 停止后的端口、保留的 volume 状态和是否实际重启电脑；
 - 失败、重试与人工决策记录。
 
-Task 11 将候选验收事实写入 `docs/product/v1.5-reproducible-delivery-acceptance.md`，未执行项标明“未验证”。最终 ZIP 外层哈希写入归档旁的 `esg-agent-1.5-attestation.json`，该旁路证明不放回 ZIP、不加入 Git；`esg-agent-1.5-SHA256SUMS.txt` 同时列出 ZIP 和旁路证明，避免自引用哈希。本轮文档同步不生成这些验收产物，也不更新旧候选 ZIP 的 checksum。
+Task 11 将候选验收事实写入 `docs/product/v1.5-reproducible-delivery-acceptance.md`，未执行项标明“未验证”。最终 ZIP 外层哈希写入归档旁的 `esg-agent-1.5-attestation.json`，该旁路证明不放回 ZIP、不加入 Git；`esg-agent-1.5-SHA256SUMS.txt` 同时列出 ZIP 和旁路证明，避免自引用哈希。旧候选 ZIP 不因文档变更而获得新的验收结论；每份归档均须对应实际 commit 与复验记录。
 
 ## 6. 通过与终止条件
 
