@@ -16,6 +16,9 @@
   "allowed_root_executables": [
     "ESG-Agent.exe"
   ],
+  "excluded_source_paths": [
+    "backend/data/holdout/goldwind_2024_recall_gold.json"
+  ],
   "deny_patterns": [
     ".env",
     "**/.env",

@@ -285,6 +285,19 @@ def _validate_config_template(path: Path) -> None:
 
 
 def _validate_payload(staging: Path, policy: dict[str, Any]) -> list[Path]:
+    excluded_paths = policy.get("excluded_source_paths", [])
+    if not isinstance(excluded_paths, list) or any(
+        not isinstance(relative, str)
+        or not PurePosixPath(relative).parts
+        or PurePosixPath(relative).is_absolute()
+        or ".." in PurePosixPath(relative).parts
+        or PurePosixPath(relative).as_posix() != relative
+        or any(character in relative for character in "\\*?[]:")
+        for relative in excluded_paths
+    ):
+        raise ReleaseArchiveError(
+            "RELEASE_POLICY_INVALID", "source exclusions must be exact relative file paths"
+        )
     files = sorted(
         (path for path in staging.rglob("*") if path.is_file()),
         key=lambda path: path.relative_to(staging).as_posix(),
@@ -294,7 +307,8 @@ def _validate_payload(staging: Path, policy: dict[str, Any]) -> list[Path]:
         _validate_path(relative, policy)
         if _is_config_template(relative):
             _validate_config_template(path)
-    return files
+    # Exclusions affect distribution only; denied source files still fail validation.
+    return [path for path in files if path.relative_to(staging).as_posix() not in excluded_paths]
 
 
 def _role_for(relative_path: str) -> str:
@@ -325,12 +339,10 @@ def _zip_timestamp(epoch_seconds: int) -> tuple[int, int, int, int, int, int]:
     return (year, value.month, value.day, value.hour, value.minute, value.second // 2 * 2)
 
 
-def _write_deterministic_zip(staging: Path, archive_path: Path, *, epoch_seconds: int) -> None:
+def _write_deterministic_zip(
+    staging: Path, archive_path: Path, *, payload_files: list[Path], epoch_seconds: int
+) -> None:
     timestamp = _zip_timestamp(epoch_seconds)
-    files = sorted(
-        (path for path in staging.rglob("*") if path.is_file()),
-        key=lambda path: path.relative_to(staging).as_posix(),
-    )
     temporary = archive_path.with_suffix(archive_path.suffix + ".tmp")
     with zipfile.ZipFile(
         temporary,
@@ -338,7 +350,7 @@ def _write_deterministic_zip(staging: Path, archive_path: Path, *, epoch_seconds
         compression=zipfile.ZIP_DEFLATED,
         compresslevel=9,
     ) as archive:
-        for path in files:
+        for path in payload_files:
             relative = path.relative_to(staging).as_posix()
             info = zipfile.ZipInfo(relative, date_time=timestamp)
             info.compress_type = zipfile.ZIP_DEFLATED
@@ -425,14 +437,16 @@ def build_release_archive(
             json.dumps(release_manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",
         )
-        _validate_payload(staging, policy)
+        payload_files = _validate_payload(staging, policy)
 
         output_dir.mkdir(parents=True, exist_ok=True)
         archive_name = policy.get("archive_name")
         if not isinstance(archive_name, str) or Path(archive_name).name != archive_name:
             raise ReleaseArchiveError("RELEASE_POLICY_INVALID", "archive_name must be a file name")
         archive_path = output_dir / archive_name
-        _write_deterministic_zip(staging, archive_path, epoch_seconds=epoch_seconds)
+        _write_deterministic_zip(
+            staging, archive_path, payload_files=payload_files, epoch_seconds=epoch_seconds
+        )
         archive_hash = _sha256_file(archive_path)
         checksum_path = output_dir / "esg-agent-1.5-SHA256SUMS.txt"
         checksum_path.write_text(f"{archive_hash}  {archive_name}\n", encoding="utf-8")

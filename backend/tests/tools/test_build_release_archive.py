@@ -15,6 +15,13 @@ import pytest
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 MODULE_NAME = "src.tools.build_release_archive"
 FIXED_GIT_DATE = "2026-01-02T03:04:04Z"
+GOLDWIND_GOLD_PATH = "backend/data/holdout/goldwind_2024_recall_gold.json"
+PRODUCT_METHOD_PATHS = (
+    "backend/data/review_inputs/envision_2024/adjudication/"
+    "envision_2024_compound_structure_adjudication_v1.csv",
+    "backend/data/review_inputs/envision_2024/adjudication/"
+    "envision_2024_result_adjudication_v1.csv",
+)
 
 
 def _sha256(path: Path) -> str:
@@ -126,6 +133,62 @@ def test_archive_is_commit_only_complete_and_deterministic(tmp_path):
         assert manifest["public_version"] == "1.5"
 
 
+def test_archive_excludes_only_goldwind_gold_and_preserves_source_assets(tmp_path):
+    from src.tools.build_release_archive import build_release_archive
+
+    repo, _ = _minimal_repo(tmp_path)
+    asset_paths = (GOLDWIND_GOLD_PATH, *PRODUCT_METHOD_PATHS)
+    for relative_path in PRODUCT_METHOD_PATHS:
+        _copy(repo, relative_path)
+    neighboring_paths = (
+        "backend/data/holdout/goldwind_2024_recall_gold_extra.json",
+        "backend/data/holdout/nested/goldwind_2024_recall_gold.json",
+    )
+    # Keep this regression runnable in the release, where the real gold is absent.
+    for relative_path in (GOLDWIND_GOLD_PATH, *neighboring_paths):
+        target = repo / relative_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b'{"synthetic_boundary_fixture": true}\n')
+    commit = _commit(repo, "add release asset boundary fixtures")
+    source_hashes = {path: _sha256(repo / path) for path in asset_paths}
+    asset_manifest = json.loads(
+        (PROJECT_ROOT / "backend/data/manifests/assets_manifest.json").read_text(encoding="utf-8")
+    )
+    registered_hashes = {
+        item["target_path"]: item["sha256"].upper() for item in asset_manifest["assets"]
+        if item["target_path"] in PRODUCT_METHOD_PATHS
+    }
+
+    result = build_release_archive(
+        repo_root=repo,
+        commit=commit,
+        output_dir=repo / "tmp/release",
+    )
+
+    assert {path: _sha256(repo / path) for path in asset_paths} == source_hashes
+    assert _git(repo, "status", "--porcelain", "--untracked-files=no") == ""
+    for relative_path in asset_paths:
+        assert _git(repo, "ls-files", "--error-unmatch", relative_path) == relative_path
+    with zipfile.ZipFile(result.archive_path) as archive:
+        names = set(archive.namelist())
+        assert GOLDWIND_GOLD_PATH not in names
+        manifest = json.loads(archive.read("release-manifest.json"))
+        payload = {item["path"]: item for item in manifest["files"]}
+        assert set(payload) == names - {"release-manifest.json"}
+        assert GOLDWIND_GOLD_PATH not in payload
+        for relative_path in (*PRODUCT_METHOD_PATHS, *neighboring_paths):
+            committed_content = subprocess.check_output(
+                ["git", "cat-file", "blob", f"{commit}:{relative_path}"], cwd=repo
+            )
+            content = archive.read(relative_path)
+            assert content == committed_content
+            assert payload[relative_path]["sha256"] == (
+                hashlib.sha256(committed_content).hexdigest().upper()
+            )
+        for relative_path in PRODUCT_METHOD_PATHS:
+            assert payload[relative_path]["sha256"] == registered_hashes[relative_path]
+
+
 @pytest.mark.parametrize(
     ("unsafe_path", "content", "expected_code"),
     [
@@ -139,13 +202,21 @@ def test_archive_is_commit_only_complete_and_deterministic(tmp_path):
         ("setup.exe", b"MZsetup", "ARCHIVE_INSTALLER_DENIED"),
     ],
 )
-def test_committed_unsafe_payload_is_rejected(tmp_path, unsafe_path, content, expected_code):
+@pytest.mark.parametrize("listed_for_exclusion", [False, True])
+def test_committed_unsafe_payload_is_rejected(
+    tmp_path, unsafe_path, content, expected_code, listed_for_exclusion
+):
     from src.tools.build_release_archive import ReleaseArchiveError, build_release_archive
 
     repo, _ = _minimal_repo(tmp_path)
     target = repo / unsafe_path
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(content)
+    if listed_for_exclusion:
+        policy_path = repo / "delivery/release-policy.json"
+        policy = json.loads(policy_path.read_text(encoding="utf-8"))
+        policy["excluded_source_paths"] = [unsafe_path]
+        policy_path.write_text(json.dumps(policy), encoding="utf-8")
     commit = _commit(repo, f"add unsafe {unsafe_path}")
 
     with pytest.raises(ReleaseArchiveError) as raised:
@@ -158,6 +229,43 @@ def test_committed_unsafe_payload_is_rejected(tmp_path, unsafe_path, content, ex
     assert (repo / "tmp/release/release-build-error.txt").read_text(encoding="utf-8") == (
         f"{expected_code}\n"
     )
+    assert not list((repo / "tmp/release").glob("*.zip"))
+
+
+@pytest.mark.parametrize(
+    "excluded_source_paths",
+    [
+        GOLDWIND_GOLD_PATH,
+        None,
+        [None],
+        [""],
+        ["backend/data/holdout/*.json"],
+        ["/backend/data/holdout/goldwind_2024_recall_gold.json"],
+        ["backend/data/../data/holdout/goldwind_2024_recall_gold.json"],
+        ["backend\\data\\holdout\\goldwind_2024_recall_gold.json"],
+        ["./backend/data/holdout/goldwind_2024_recall_gold.json"],
+    ],
+)
+def test_archive_rejects_exclusions_without_exact_relative_file_paths(
+    tmp_path, excluded_source_paths
+):
+    from src.tools.build_release_archive import ReleaseArchiveError, build_release_archive
+
+    repo, _ = _minimal_repo(tmp_path)
+    policy_path = repo / "delivery/release-policy.json"
+    policy = json.loads(policy_path.read_text(encoding="utf-8"))
+    policy["excluded_source_paths"] = excluded_source_paths
+    policy_path.write_text(json.dumps(policy), encoding="utf-8")
+    commit = _commit(repo, "set invalid source exclusion policy")
+
+    with pytest.raises(ReleaseArchiveError) as raised:
+        build_release_archive(
+            repo_root=repo,
+            commit=commit,
+            output_dir=repo / "tmp/release",
+        )
+    assert raised.value.code == "RELEASE_POLICY_INVALID"
+    assert not list((repo / "tmp/release").glob("*.zip"))
 
 
 def test_launcher_hash_mismatch_is_rejected(tmp_path):
