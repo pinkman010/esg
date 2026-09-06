@@ -111,7 +111,7 @@ Docker Desktop 升级不纳入自动化脚本。对保有业务数据的开发�
 ### 2.5 Task 11 当前执行事实
 
 - 原 `main` 校准提交为 `2c3082f`，Task 11 在现有 `delivery/task11` 隔离工作区实施；不修改 `首页.png`，不重复清理 Task 1–10 的已结束分支。
-- 隔离编排、UTF-8 当前进程恢复守卫、恢复数据回接应用和完整门禁已实现。candidate-02 的两实例恢复、migration 往返及包内完整门禁通过；维护者完整门禁零 skip，计数与证据身份见 `docs/product/v1.5-reproducible-delivery-acceptance.md`。
+- 隔离编排、UTF-8 当前进程恢复守卫、恢复数据回接应用和完整门禁已实现。candidate-04 的两实例恢复、migration 往返及包内完整门禁通过；维护者完整门禁零 skip，计数与证据身份见 `docs/product/v1.5-reproducible-delivery-acceptance.md`。
 - 用户批准仅允许三个精确缺资产测试在 ZIP 中 skip；维护者必须安装授权资产并执行全部断言，不以缺资产跳过替代语义回归。
 - 用户进一步明确批准：从 ZIP 精确排除 `backend/data/holdout/goldwind_2024_recall_gold.json`，保留仓库原文件；两份已登记的结构方法/结果裁决 CSV 允许随包分发。原始 Sol/Pro 工作簿及建议表继续排除，详见 `docs/ASSETS.md` 第 12 节。
 - 实际浏览器闭环与重复双击 PID 幂等已留证；默认 Doubao 标签数量未直接观测，交互 Docker 版本警告差异未确定原因。最终旁路证明记录限制，不以自动测试代替真实人工观测。
@@ -1266,7 +1266,7 @@ git commit -m "chore: prepare 1.5 delivery metadata"
 
 ## 16. Task 11：执行最终归档与同机应用级隔离验收
 
-**状态：最终归档收尾。** 隔离编排及恢复守卫已实现，candidate-02 完整自动门禁与两实例恢复通过；用户已批准 Goldwind 工程 gold 仅从 ZIP 排除和两份产品裁决 CSV 分发，按此边界完成最终包及复验。事实、失败记录和人工观测限制见 `docs/product/v1.5-reproducible-delivery-acceptance.md`。本任务复用本机已验证的系统工具和依赖下载缓存，从 ZIP 在空项目目录、新 PostgreSQL 实例和新 volume 中重建应用。该范围不包含新 Windows 安装、无缓存安装、完全离线安装或 `setup.exe`；不得将验收结果外推到这些场景。预计耗时记录为本次实际安装、构建与测试时间，不承诺干净机器安装时长。
+**状态：最终归档收尾。** 隔离编排及恢复守卫已实现，按批准资产边界构建的 candidate-04 完整自动门禁与两实例恢复通过：维护者 1064/0、包内 1061/3，测试身份清单一致。用户已批准 Goldwind 工程 gold 仅从 ZIP 排除和两份产品裁决 CSV 分发。本文保留最终重建前的步骤快照；Step 11–12 的实际复验与停止点由归档旁路证明登记，避免回写最终 ZIP。事实、失败记录和人工观测限制见 `docs/product/v1.5-reproducible-delivery-acceptance.md`。本任务复用本机已验证的系统工具和依赖下载缓存，从 ZIP 在空项目目录、新 PostgreSQL 实例和新 volume 中重建应用。该范围不包含新 Windows 安装、无缓存安装、完全离线安装或 `setup.exe`；不得将验收结果外推到这些场景。预计耗时记录为本次实际安装、构建与测试时间，不承诺干净机器安装时长。
 
 **文件：**
 
