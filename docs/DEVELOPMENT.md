@@ -8,7 +8,7 @@ v1.3.1 发布门禁按顺序执行，避免 PostgreSQL、pytest、前端构建�
 
 完整发布范围、限制和终止条件见 `docs/product/v1.3.1-final-release-acceptance.md`；`docs/product/v1.3-final-release-acceptance.md` 保留为历史发布记录。
 
-1.5 可复现交付已完成 Task 1–10 工程实现。后端包、前端包和 OpenAPI `info.version` 使用 `1.5.0`，公开交付名保持 `1.5`；启动器、生命周期脚本、合成演示和确定性 ZIP 已纳入候选。2026-09-06 已将 Task 11 校准为同机应用级隔离验收，当前待执行。未创建 `v1.5` tag 或 Release，最近正式发布 tag 继续保持 `v1.3.1`；前述历史门禁不代表 Task 11 已通过。
+1.5 可复现交付已完成 Task 1–10 工程实现。后端包、前端包和 OpenAPI `info.version` 使用 `1.5.0`，公开交付名保持 `1.5`。Task 11 已取得维护者完整门禁、候选 ZIP 空库恢复与备份恢复、桌面/移动产品闭环证据，当前进行最终归档收尾。实际计数、证据身份和未验证项见 `docs/product/v1.5-reproducible-delivery-acceptance.md`。未创建 `v1.5` tag 或 Release，最近正式发布 tag 继续保持 `v1.3.1`；前述历史门禁不替代本轮结果。
 
 ## 1. 本地开发方式
 
@@ -786,7 +786,7 @@ uv run --no-sync python -m src.tools.evaluate_shadow_rag `
 
 ## 12. 可复现交付与本地启动
 
-当前交付状态为“待交付验收”。Task 11 从 ZIP 在 `tmp/clean-acceptance/<run-id>/` 下的新目录、独立配置、Compose project 和 volume 中恢复应用，允许使用已安装系统工具及校验一致的下载缓存，并记录联网与实际耗时。不得复制工作区 `.env`、`.venv`、`node_modules`、`.next`、数据库或 runtime；不要求重装 Windows、清空缓存、制作 `setup.exe` 或升级 Docker Desktop。详细执行顺序以 `docs/plan/reproducible-delivery-and-migration-plan.md` 第 16 节和 `docs/delivery/CLEAN-ACCEPTANCE.md` 为准。
+当前交付状态与逐项证据以 `docs/product/v1.5-reproducible-delivery-acceptance.md` 为准。Task 11 从 ZIP 在 `tmp/clean-acceptance/<run-id>/` 下的新目录、独立配置、Compose project 和 volume 中恢复应用，允许使用已安装系统工具及校验一致的下载缓存，并记录联网与实际耗时。不得复制工作区 `.env`、`.venv`、`node_modules`、`.next`、数据库或 runtime；不要求重装 Windows、清空缓存、制作 `setup.exe` 或升级 Docker Desktop。详细执行顺序以 `docs/plan/reproducible-delivery-and-migration-plan.md` 第 16 节和 `docs/delivery/CLEAN-ACCEPTANCE.md` 为准。
 
 接收方流程与开发流程分开维护：
 
@@ -838,6 +838,13 @@ uv run --no-sync python -m src.tools.build_release_archive `
 输出 ZIP、SHA256SUMS、解压审计和合成演示结果只保存在 `tmp/` 或 runtime。候选包不得包含 `.env`、密钥、数据库 dump、授权原始报告、人工工作簿、模型响应、上传缓存、派生 OCR、日志、`首页.png` 或额外安装程序。
 
 ## 13. 开发日志
+
+### 2026-09-06 Task 11 交付验收与资产授权收尾
+
+- 实现同机应用级隔离编排、UTF-8 当前进程恢复守卫、空目标数据库/runtime 回接及完整自动门禁；修正测试端口占用和前端测试配置污染，产品规则、AI、人工复核与导出口径不变。
+- 维护者和候选包验收分别留证；维护者禁止 skip，候选包仅允许三项已批准缺资产 skip，migration 往返在两处实际执行。浏览器产品闭环通过，默认浏览器标签数量与交互 Docker 版本警告差异如实登记，不外推为全新 Windows 或实际重启通过。
+- 用户明确批准：Goldwind 工程 gold JSON 只从 ZIP 排除、仓库原文件保留；两份已登记产品方法裁决 CSV 允许随包分发。原 Sol/Pro 工作簿及建议表继续仅本地保存。
+- 最终计数、commit、包内清单和恢复复验结果以产品验收记录及归档旁路证明为准；本轮没有 tag、Release 或 push。
 
 ### 2026-09-06
 

@@ -1,10 +1,10 @@
 # ESG-Agent 1.5 可复现交付与迁移实施计划
 
-> 执行约定：后续按 executing-plans 技能逐项执行。本计划在 2026-09-06 校准；Task 1–10 的步骤框保留为原实施设计，不代表需要重做或本轮重新验证，当前事实以第 2.4 节为准。Task 11 尚未执行。
+> 执行约定：按 executing-plans 及独立实现/审查技能逐项执行。本计划在 2026-09-06 校准；Task 1–10 的步骤框保留为原实施设计，不代表需要重做。第 2.4 节是执行前历史快照，Task 11 当前事实以第 2.5 节及产品验收记录为准。
 
 **目标：** 将当前冻结的单报告 ESG 产品基线交付为可追溯、可初始化、可迁移、可验证的 1.5 版本；保留本机双击启动的 C# 轻量入口，通过同机应用级隔离验收，验证已满足系统依赖的授权接收方能够从交付包恢复同一套产品行为。
 
-**执行状态：** Task 1–10 已完成实施、合并和分支/worktree 收尾；Corepack 初始化与重复双击打开网页的后续修复已纳入 `main`。当前已形成本地启动里程碑和 1.5 ZIP 候选。Task 11 从延期事项校准为下一步待执行的本机隔离验收；本轮授权只校准计划，不执行验收、不创建 tag、发布 release 或 push。最终验收证明尚未生成，候选状态不得写成最终验收通过。
+**执行状态：** Task 1–10 已完成实施、合并和分支/worktree 收尾；Corepack 初始化与重复双击打开网页的后续修复已纳入 `main`。Task 11 已获连续执行授权，维护者完整门禁、候选包应用隔离与备份恢复、桌面/移动产品闭环已有证据，当前按用户批准的资产边界完成最终归档。默认浏览器标签数量保留人工确认项，不自动创建 tag、发布 release 或 push。
 
 **架构：** 采用两层交付。发布压缩包是接收方入口，包含源码、锁文件、配置模板、PowerShell 运维脚本、C# 轻量启动器、合法合成演示报告、文档和校验清单；Git 仓库、固定提交和 `v1.5` tag 构成审计底座。启动器只调用同一套 PowerShell 生命周期脚本并打开本机网页，Docker Compose 本阶段只管理固定版本的 PostgreSQL/pgvector，后端、前端和可选 OCR 工具继续在 Windows 本机运行。
 
@@ -33,7 +33,7 @@
 
 延期全栈 Docker 的依据：当前后端、前端均按 Windows 本机工具链验收；OCRmyPDF、Ghostscript、Tesseract 中文语言包、PDF 页面渲染、Windows 挂载路径和离线镜像会显著扩大交付面。只有出现跨平台部署、统一 OCR 容器或离线镜像的明确需求时，才重新立项评估。
 
-轻量启动器不承担依赖安装、Docker Desktop 安装或升级、数据库初始化、schema migration、自动更新和卸载。本机一键启动里程碑已完成，阶段状态为“待交付验收”。Task 11 在当前已满足系统依赖的 Windows 上使用全新解压目录、项目依赖、配置、Compose project 和 volume，验证交付包独立恢复。可使用已安装的系统工具及校验一致的依赖下载缓存，并记录使用情况；不得复制已有 `.venv`、`node_modules`、`.env` 或应用数据。这属于应用层等价隔离，不证明全新 Windows 的系统依赖安装、无缓存下载或完全离线安装。
+轻量启动器不承担依赖安装、Docker Desktop 安装或升级、数据库初始化、schema migration、自动更新和卸载。本机一键启动里程碑已完成，当前进行 Task 11 最终归档收尾。Task 11 在当前已满足系统依赖的 Windows 上使用全新解压目录、项目依赖、配置、Compose project 和 volume，验证交付包独立恢复。可使用已安装的系统工具及校验一致的依赖下载缓存，并记录使用情况；不得复制已有 `.venv`、`node_modules`、`.env` 或应用数据。这属于应用层等价隔离，不证明全新 Windows 的系统依赖安装、无缓存下载或完全离线安装。
 
 ## 2. 基线、版本与支持范围
 
@@ -96,7 +96,7 @@ Docker Desktop 升级不纳入自动化脚本。对保有业务数据的开发�
 
 所有交付脚本必须同时通过 Windows PowerShell 5.1 和维护者 PowerShell 7 语法及行为测试，不使用 `ForEach-Object -Parallel`、空值合并运算符、三元运算符、`ConvertFrom-Json -AsHashtable` 等 5.1 不支持的语法或参数。启动器固定调用 Windows 目录中的系统 `powershell.exe`，不依赖 Codex 进程注入的 PATH。
 
-### 2.4 2026-09-06 校准记录与执行入口
+### 2.4 2026-09-06 执行前校准记录（历史快照）
 
 - 当前源码候选为 `5caa7ab7e8f26c696702489e0e3445974bde4462`，含 `8c4ad41` 的 Corepack/半初始化恢复修复和 `5caa7ab` 的重复双击修复；公开版本 `1.5`，包和 OpenAPI 版本 `1.5.0`。
 - 校准前 `tmp/release/esg-agent-1.5-windows-x64.zip` 的实测 SHA-256 与配套 `esg-agent-1.5-SHA256SUMS.txt` 一致。它属于上述旧 commit 的候选，尚未包含本次计划修改；后续实现和验收记录提交后，从新的固定 commit 重建，不沿用旧 checksum 代表新包。
@@ -107,6 +107,15 @@ Docker Desktop 升级不纳入自动化脚本。对保有业务数据的开发�
 - `scripts/delivery/Invoke-CleanAcceptance.ps1`、`docs/product/v1.5-reproducible-delivery-acceptance.md` 和最终 `esg-agent-1.5-attestation.json` 均待 Task 11 形成；本轮不把它们写成已存在或已通过。
 - 启动脚本使用按目录哈希命名的系统 mutex；持久化进程身份位于 `backend/data/runtime/delivery/processes.json`。恢复脚本仍读取旧 `tmp/run/*.pid`，且恢复库与 runtime 回接 demo 启动入口尚待联调；按 Task 11 的限定修复范围处理。
 - 本轮只修改本计划。下一执行入口为第 16 节 Task 11；无需重做 Task 1–10、重新设计启动器或增加安装程序。
+
+### 2.5 Task 11 当前执行事实
+
+- 原 `main` 校准提交为 `2c3082f`，Task 11 在现有 `delivery/task11` 隔离工作区实施；不修改 `首页.png`，不重复清理 Task 1–10 的已结束分支。
+- 隔离编排、UTF-8 当前进程恢复守卫、恢复数据回接应用和完整门禁已实现。candidate-02 的两实例恢复、migration 往返及包内完整门禁通过；维护者完整门禁零 skip，计数与证据身份见 `docs/product/v1.5-reproducible-delivery-acceptance.md`。
+- 用户批准仅允许三个精确缺资产测试在 ZIP 中 skip；维护者必须安装授权资产并执行全部断言，不以缺资产跳过替代语义回归。
+- 用户进一步明确批准：从 ZIP 精确排除 `backend/data/holdout/goldwind_2024_recall_gold.json`，保留仓库原文件；两份已登记的结构方法/结果裁决 CSV 允许随包分发。原始 Sol/Pro 工作簿及建议表继续排除，详见 `docs/ASSETS.md` 第 12 节。
+- 实际浏览器闭环与重复双击 PID 幂等已留证；默认 Doubao 标签数量未直接观测，交互 Docker 版本警告差异未确定原因。最终旁路证明记录限制，不以自动测试代替真实人工观测。
+- 最终 ZIP 从干净 commit 重建及复验尚待执行；外层 hash、最终 commit 和最后一轮恢复结果写入旁路证明，受版本控制文档不记录自身最终 ZIP 的 hash。最终发布动作与工作区清理等待明确批准，保留本轮证据和授权资产。
 
 ## 3. 数据、密钥与运行边界
 
@@ -142,7 +151,7 @@ enable_ocr=false
 
 ### 3.3 资产分类
 
-1. **发布包内资产**：已跟踪源码、GRI 运行时 manifest、前端静态图片、合成演示报告及其来源和 SHA-256。
+1. **发布包内资产**：已跟踪源码、GRI 运行时 manifest、前端静态图片、合成演示报告及其来源和 SHA-256，以及用户明确批准的两份产品方法裁决 CSV；Git 已跟踪状态本身不代表分发授权。
 2. **授权维护者本地资产**：Envision、Goldwind、GRI 原始标准、人工复核工作簿和语义回归基线。继续受 `backend/data/manifests/assets_manifest.json` 管理，不进入公开发布包。
 3. **运行时数据**：上传副本、派生 OCR PDF、导出、日志、数据库 dump 和测试输出。源码发布包默认排除；本地备份可在操作员明确执行后单独生成。
 4. **禁止资产**：真实 `.env`、API key、数据库密码、非公开模型响应、未授权报告、当前本机数据库和 `首页.png`。
@@ -1257,7 +1266,7 @@ git commit -m "chore: prepare 1.5 delivery metadata"
 
 ## 16. Task 11：执行最终归档与同机应用级隔离验收
 
-**状态：验收中。** 隔离编排及恢复守卫已实现，首次候选已完成业务恢复；完整门禁发现测试端口冲突及两项未分发工作簿依赖，按 2026-09-06 用户批准的精确边界修正后重验。事实与失败记录见 `docs/product/v1.5-reproducible-delivery-acceptance.md`。本任务复用本机已验证的系统工具和依赖下载缓存，从 ZIP 在空项目目录、新 PostgreSQL 实例和新 volume 中重建应用。该范围不包含新 Windows 安装、无缓存安装、完全离线安装或 `setup.exe`；不得将验收结果外推到这些场景。预计耗时记录为本次实际安装、构建与测试时间，不承诺干净机器安装时长。
+**状态：最终归档收尾。** 隔离编排及恢复守卫已实现，candidate-02 完整自动门禁与两实例恢复通过；用户已批准 Goldwind 工程 gold 仅从 ZIP 排除和两份产品裁决 CSV 分发，按此边界完成最终包及复验。事实、失败记录和人工观测限制见 `docs/product/v1.5-reproducible-delivery-acceptance.md`。本任务复用本机已验证的系统工具和依赖下载缓存，从 ZIP 在空项目目录、新 PostgreSQL 实例和新 volume 中重建应用。该范围不包含新 Windows 安装、无缓存安装、完全离线安装或 `setup.exe`；不得将验收结果外推到这些场景。预计耗时记录为本次实际安装、构建与测试时间，不承诺干净机器安装时长。
 
 **文件：**
 
@@ -1268,6 +1277,7 @@ git commit -m "chore: prepare 1.5 delivery metadata"
 - 最小修正：`scripts/delivery/Restore-EsgAgentBackup.ps1` 的应用运行状态检查及对应测试，与当前进程清单对齐。
 - 按需修正：`backend/tests/` 中受本机配置污染的环境加载夹具；只隔离测试上下文，不改生产默认值。
 - 按验收事实同步：`README.md`、`docs/DEVELOPMENT.md`、本计划；仅发现资产边界说明不一致时更新 `docs/ASSETS.md`。
+- 追加批准的精确资产排除：`delivery/release-policy.json`、`backend/src/tools/build_release_archive.py` 和 `backend/tests/tools/test_build_release_archive.py`；不删除或修改 Goldwind 原文件，不放宽既有敏感文件拒绝规则。
 
 以上文件属于已批准的 Task 11 实施范围；实现与实际验收状态分别登记。若需要放宽 demo 安全校验、改动产品语义或改造安装体系，先停止并请求批准。
 
@@ -1330,7 +1340,7 @@ git commit -m "test: add clean 1.5 delivery harness"
 
 任一授权资产缺失、hash 不符或门禁回归时停止发布，不能把维护者资产加入 ZIP 规避失败。
 
-- [ ] **Step 5：运行维护者环境完整自动门禁**
+- [x] **Step 5：运行维护者环境完整自动门禁**
 
 维护者门禁使用单独的临时测试实例及测试库，编排器须先完成其创建与连接核对；它与后续 ZIP 首次恢复、备份恢复两个应用目标分离，不计作交付包恢复证据。
 
@@ -1351,7 +1361,7 @@ corepack pnpm build
 
 维护者环境的授权资产测试和 migration 往返测试不得 skip。lint 允许两条已记录 warning，error 必须为 0。实际通过、跳过和 warning 数写入验收记录，不沿用旧数字冒充本轮结果。历史默认值测试失败后的分项重跑不能代替本次完整测试通过；发现失败先定位并修正测试上下文，再重跑完整门禁，不以增加 skip 或改规则绕过。
 
-- [ ] **Step 6：创建候选归档并从 ZIP 完整恢复**
+- [x] **Step 6：创建候选归档并从 ZIP 完整恢复**
 
 从当前 commit 构建候选 ZIP，顺序固定为：
 
@@ -1386,7 +1396,7 @@ stop only acceptance application services and retain logs and volumes
 
 每个外部命令立即检查退出码。失败时保留本次隔离目录与 volume 供诊断，不继续归档成功证明；不得自动清空后重试掩盖失败。验收记录只包含合成数据及脱敏状态，维护者授权资产的回归输入不进入隔离包。
 
-- [ ] **Step 7：在解压目录运行自动门禁**
+- [x] **Step 7：在解压目录运行自动门禁**
 
 使用 Step 5 的子进程环境隔离规则，为当前隔离实例设置测试库和 migration 测试库后运行；不能直接继承刚才的 demo 运行配置：
 
@@ -1405,6 +1415,8 @@ corepack pnpm build
 
 - [ ] **Step 8：执行人工浏览器验收**
 
+已完成桌面/移动产品闭环、两次真实双击 PID 幂等和状态/停止检查；默认浏览器每次新增标签数量未直接观测，保留用户确认项。细节与限制见产品验收记录，不将该步骤整体写成无保留通过。
+
 在实际记录的 Chrome 或 Edge 版本中验证：
 
 - 首页与 `/reports` 可访问且无横向溢出。
@@ -1416,7 +1428,7 @@ corepack pnpm build
 - 低质量 OCR 展示由既有授权夹具或前端测试保留回归证据；合成 demo 不伪造本次 OCR 来源，也不为了验收调用 OCR。
 - 浏览器没有本轮新增 console error。
 
-- [ ] **Step 9：验证默认无外部调用**
+- [x] **Step 9：验证默认无外部调用**
 
 验收证据必须同时包含：
 
@@ -1429,7 +1441,7 @@ corepack pnpm build
 
 不得仅以“日志没有出现名称”推断零调用；配置、请求参数、数据库结果和禁用分支测试须相互印证。依赖安装联网与运行时外部模型调用分开记录。
 
-- [ ] **Step 10：记录候选验收事实并提交**
+- [x] **Step 10：记录候选验收事实并提交**
 
 `docs/product/v1.5-reproducible-delivery-acceptance.md` 记录候选 commit、工具版本、migration、门禁计数、浏览器版本、备份恢复结果、已登记 skip、两个 lint warning、资产排除证明和剩余限制。明确“同机应用级隔离”范围、所复用系统工具及缓存、实际耗时、是否联网、是否实际重启电脑；新 Windows 安装和无缓存/离线安装不作支持结论。任何未执行项明确写为未验证，不能写成通过。
 
@@ -1567,4 +1579,4 @@ tag、push 和托管平台 release 是三个外部状态变更，应按用户批
   → 用户发布确认
 ```
 
-该顺序先解决身份和数据安全，再把 C# 启动器建立在可审计脚本之上。当前本机一键启动、1.5 元数据同步与候选归档已完成，下一步从 Task 11 进入交付验证，不重做前序任务。验收通过后仍停在用户发布确认点；不增加新产品功能、安装器或全栈 Docker 改造。
+该顺序先解决身份和数据安全，再把 C# 启动器建立在可审计脚本之上。当前已进入 Task 11 最终归档收尾，完整事实集中在产品验收记录和最终旁路证明，不重做前序任务。下一步提交实际归档及人工观测限制，停在用户最终验收和发布确认点；不增加新产品功能、安装器或全栈 Docker 改造。

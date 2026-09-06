@@ -37,7 +37,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/delivery/Invoke-
 
 1. 从 tracked worktree 无差异的固定 commit 构建候选 ZIP，核对外部 SHA-256；同一 commit 连续两次构建结果必须一致。
 2. 解压至空目标，核对 `release-manifest.json` 的 commit、版本和每个 payload checksum，以及 launcher manifest、文本规范化哈希与 `ESG-Agent.exe` 原始字节哈希。
-3. 确认 `.git/`、真实 `.env`、密钥、数据库 dump、非授权 PDF、runtime payload、`首页.png`、额外 EXE/MSI/setup 均不存在。
+3. 确认 `.git/`、真实 `.env`、密钥、数据库 dump、非授权 PDF、runtime payload、`首页.png`、额外 EXE/MSI/setup 均不存在。按用户 2026-09-06 授权，从 ZIP 精确排除 `backend/data/holdout/goldwind_2024_recall_gold.json` 并确认仓库原文件不变；两份已登记产品方法裁决 CSV 保留且匹配固定 commit 的校验值，原 Sol/Pro 工作簿与建议表仍排除。详细边界见 `docs/ASSETS.md` 第 12 节。
 4. 初始化前由编排器只读检查系统工具、Docker daemon 和候选端口，记录“待初始化”。不在未配置目标上用默认端口执行完整 preflight，也不忽略其失败退出码。
 5. 从 ZIP 的 `.env.example` 新建配置，写入独立 Compose 身份、随机数据库密码、实际端口、demo 路径和空模型密钥。再运行 `Initialize-Environment.ps1 -Environment demo -VolumeMode new -UseExistingConfig`；该脚本没有端口参数，不依赖父进程变量覆盖模板端口。依赖按 frozen lock 安装，前端 API 地址及 CORS 与实际端口一致。
 6. 确认仅创建本次新 volume 和空 demo 库，migration 到达 `0012_chunk_embeddings`。初始化完成且应用尚未启动时，通过 `Test-Preflight.ps1 -StrictDelivery`；记录实际镜像 digest、数据库/扩展版本和 volume 身份。

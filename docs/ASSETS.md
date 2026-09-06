@@ -193,6 +193,7 @@ Get-FileHash "backend/data/reports/Envision Energy 2024-zh.pdf" -Algorithm SHA25
 - 根目录已核验的 `ESG-Agent.exe` 及其 C# 源码和应用 manifest；
 - `frontend/public/` 中已登记的静态视觉资产；
 - GRI 结构、规则、来源与编译 manifest，以及不含原始报告内容的 report profile；
+- 2026-09-06 经用户明确批准，以下两份已登记产品方法资产可随包分发：`backend/data/review_inputs/envision_2024/adjudication/envision_2024_compound_structure_adjudication_v1.csv`（6 条结构方法裁决）和 `backend/data/review_inputs/envision_2024/adjudication/envision_2024_result_adjudication_v1.csv`（16 条 Envision 结果裁决）。它们用于方法追溯、重建和维护者回归，不包含 Sol/Pro 原始复核工作簿，也不会自动形成接收方报告的人工复核快照；
 - `delivery/demo/demo-report-source.json` 及由它确定性生成的唯一演示 PDF。
 
 演示 PDF 使用虚构企业和合成数据，只验证交付流程。它不复制 Envision、Goldwind 或 GRI 原始文本，不宣称认证，也不作为规则准确率或专家判断样本。
@@ -200,6 +201,8 @@ Get-FileHash "backend/data/reports/Envision Energy 2024-zh.pdf" -Algorithm SHA25
 ### 12.2 只允许授权本地恢复
 
 Envision、Goldwind、GRI 官方 PDF、人工复核工作簿、工程 gold、真实模型评估和非公开验收截图继续按 `backend/data/manifests/assets_manifest.json` 管理。它们可以用于维护者门禁，但不进入 Release ZIP。2026-09-06 经用户批准，发布包仅允许三项精确登记的缺资产跳过：Goldwind 真实报告 E2E，以及依赖 Envision 人工复核工作簿的裁决覆盖、577 结构重建测试。具体测试名和固定原因见 `docs/delivery/CLEAN-ACCEPTANCE.md`；资产存在时仍执行原断言，其他错误不得转为跳过。维护者正式门禁必须先核对资产 SHA-256，并断言没有跳过。
+
+2026-09-06 经用户明确批准，`backend/data/holdout/goldwind_2024_recall_gold.json` 仅从发布 ZIP 排除；仓库原文件、Git 历史及维护用途保留。该文件包含 5 条工程人工标注样本，不能因已被 Git 跟踪而自动随包分发。两份产品裁决 CSV 的批准仅适用于上节列出的精确路径，不扩展到 `manual/`、`baselines/`、其他工程 gold 或真实模型响应。
 
 ### 12.3 运行时与备份
 

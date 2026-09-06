@@ -34,6 +34,8 @@ Ghostscript、Tesseract、`chi_sim+eng+osd` 语言包和 OCRmyPDF 是可选 OCR 
 
 首次初始化需要访问 Python 与 Node 软件源；本机尚无固定 PostgreSQL 镜像时还要拉取镜像。耗时主要取决于网络、磁盘和前端构建性能，不能给出统一时长保证。重复启动不重新安装依赖，通常只做 preflight、启动现有容器和本地服务。
 
+2026-09-06 同机隔离 candidate-02 的实测首次初始化为 36.16 秒，首次 EXE 启动为 39.21 秒；pnpm 日志显示 537 个包全部复用缓存，PostgreSQL 镜像也已缓存。该记录仅说明当次本机缓存条件下的结果，不适用于无缓存或全新机器；完整范围和观测限制见 [验收记录](../product/v1.5-reproducible-delivery-acceptance.md)。
+
 完全离线依赖缓存、Windows 安装程序和 `setup.exe` 不属于当前交付。依赖下载失败时保留日志并重试固定版本，不更新 lockfile 绕过问题。
 
 ## 4. 校验、解压、初始化

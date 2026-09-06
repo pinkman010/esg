@@ -14,7 +14,7 @@ v1.2 之后的发布后缺陷修复已纳入 `v1.3`：普通产品运行统一�
 
 2026-08-24 已完成 `v1.3.1` 后续前端视觉与 OCR 证据展示验收收尾：报告工作区和 ESG 报告入口统一主图体系，低质量 OCR 原文默认降级折叠并保留 PDF 原页核对。该基线已冻结，正式发布版本号与 tag 仍保持 `v1.3.1`，后续版本发布单独执行。完整结论见 `docs/product/frontend-visual-migration-acceptance.md`。
 
-`1.5` 可复现交付候选已完成 Task 1–10 工程实现：后端包、前端包和 OpenAPI 使用内部包版本 `1.5.0`，公开交付名保持 `1.5`。发布 ZIP 以固定 Git commit 为来源，包含锁文件、配置模板、PowerShell 生命周期脚本、C# 轻量启动器、合成演示报告和逐文件 checksum；既有验证已覆盖本机启动、真实 demo HTTP 闭环与确定性归档。2026-09-06 已将下一步校准为 Task 11 同机应用级隔离验收，当前待执行；`v1.3.1` 仍是最近正式发布 tag，`1.5` 尚未创建 tag 或 Release。接收方入口见 `docs/delivery/INSTALL-WINDOWS.md`。
+`1.5` 可复现交付候选已完成 Task 1–10 工程实现，Task 11 已取得维护者门禁、候选 ZIP 独立恢复、备份恢复和浏览器产品闭环证据，当前进行最终归档收尾。后端包、前端包和 OpenAPI 使用内部包版本 `1.5.0`，公开交付名保持 `1.5`。ZIP 包含固定 commit 源码、锁文件、配置模板、PowerShell 脚本、C# 轻量启动器、合成演示及逐文件 checksum。具体计数、资产分发批准和未验证项见 [1.5 验收记录](docs/product/v1.5-reproducible-delivery-acceptance.md)。`v1.3.1` 仍是最近正式发布 tag，`1.5` 尚未创建 tag 或 Release；接收方入口为 [Windows 安装说明](docs/delivery/INSTALL-WINDOWS.md)。
 
 本阶段在已满足 Windows 系统依赖的前提下，从 ZIP 在新目录、独立配置和 PostgreSQL 实例/volume 中恢复应用；允许复用下载缓存并记录联网与实际耗时，不复制开发环境的依赖目录或运行数据。不包含新 Windows 安装、无缓存/离线安装或 `setup.exe`。本机自测不能代替交付验收，后续步骤与停止条件见 [同机应用级隔离验收](docs/delivery/CLEAN-ACCEPTANCE.md) 和 [实施计划](docs/plan/reproducible-delivery-and-migration-plan.md)。
 

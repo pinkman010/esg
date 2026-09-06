@@ -106,7 +106,37 @@ Get-Content ./backend/data/runtime/logs/preflight.json
 
 ### 4.2 旧路径与进程守卫
 
-路径规范化默认只做 dry-run。`ready`、`ambiguous`、`no_hash_match` 等需要人工处理，命令退出 0 不代表路径已经迁移。确认旧绝对路径能够按文件哈希唯一匹配当前 runtime 后，才增加 `-ApplyPathNormalization`；不能用未迁移的路径直接宣布应用恢复成功。
+路径规范化默认只做 dry-run。`ready`、`ambiguous`、`no_hash_match` 等需要人工处理，命令退出 0 不代表路径已经迁移。恢复已经创建目标数据库后，不要仅为增加 `-ApplyPathNormalization` 再次运行恢复脚本；它会因目标库已存在而拒绝，也不得删除目标库来绕过。
+
+需要处理旧绝对路径时，在第 4.1 节第 5 步部署并验证 runtime 之后、第 6 步启动应用之前，打开仅用于新目标的 PowerShell 会话，在新解压根目录加载其配置并单独检查报告路径：
+
+```powershell
+. ./scripts/delivery/Delivery.Common.ps1
+$restoreConfig = Get-EsgEnvMap -Path ./.env
+$restoreProjectRoot = Get-EsgProjectRoot
+$env:DATABASE_URL = Get-EsgDatabaseUrl -User $restoreConfig.POSTGRES_USER `
+  -Password $restoreConfig.POSTGRES_PASSWORD -Port ([int]$restoreConfig.POSTGRES_PORT) `
+  -Database esg_agent_demo
+$env:APP_ENV = 'demo'
+$env:UPLOAD_DIR = Join-Path $restoreProjectRoot 'backend/data/runtime/demo/uploads'
+$env:DERIVED_DIR = Join-Path $restoreProjectRoot 'backend/data/runtime/demo/derived'
+$env:OCR_ENABLED = 'false'
+$env:EMBEDDING_ENABLED = 'false'
+$env:OPENAI_COMPATIBLE_API_KEY = ''
+$env:EMBEDDING_API_KEY = ''
+cd backend
+uv run --frozen --no-sync python -m src.tools.normalize_runtime_paths --dry-run
+```
+
+逐项确认输出，只有文件哈希唯一匹配且目标路径属于新 runtime 的 `ready` 项才可授权应用。存在 `ambiguous`、`no_hash_match` 或其他未解决项时先人工处理，不宣称完整恢复成功。确认后，在同一会话执行：
+
+```powershell
+uv run --frozen --no-sync python -m src.tools.normalize_runtime_paths `
+  --apply --confirm-database esg_agent_demo
+uv run --frozen --no-sync python -m src.tools.normalize_runtime_paths --dry-run
+```
+
+每条命令非零退出即停止。该工具只更新报告的 `reports.stored_path`，不能代替导出文件路径和下载检查；其他不兼容路径保留并单独处理。完成后关闭这个临时会话，再按第 4.1 节第 6–7 步启动并验证。不打印数据库连接串，不修改源安装或源数据库。
 
 恢复守卫读取 UTF-8 的 `backend/data/runtime/delivery/processes.json`，校验目录、根哈希、PID 和精确 UTC 启动时间。活的本应用进程返回 `APPLICATION_STILL_RUNNING`；退出或 PID 已复用的记录不误拦，损坏、重复字段、身份不一致或无法判明状态的清单拒绝恢复。不得通过删除清单绕过守卫。
 

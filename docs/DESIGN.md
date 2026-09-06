@@ -468,7 +468,7 @@ pnpm build
 
 v3 技术结构为 `577/499/78/0`。部分失败、失败项 retry 和服务重启恢复统一通过运行谱系有效视图形成当前产品状态；范围表、dashboard、review、export gate 和 report status 读取同一语义。失败或未生成项独立展示分析状态，不能形成虚假正式结论。dashboard 分别返回失败数、未生成数和聚合分析不完整数；旧失败数字段不扩大语义。Envision v3 gate 的 global fallback、新增 false disclosed 和新增 wrong source page 均为 0，audit 为 0 error、0 warning。后端 823 项测试和 Ruff、前端 39 个测试文件 150 项测试、typecheck 和 production build 全部通过。该历史正式基线的后端包、前端包和 OpenAPI `info.version` 统一为 `1.3.1`；当前运行时 OpenAPI 的 40 条 `/api/*` 路径已全部同步到前端生成类型。
 
-1.5 可复现交付候选在不改变产品语义的前提下，将后端包、前端包和 OpenAPI `info.version` 同步为 `1.5.0`，公开交付名保持 `1.5`。Task 1–10 已完成工程实现，Task 11 同机应用级隔离验收待执行。最近正式发布 tag 仍为 `v1.3.1`；本阶段交付验收和用户确认完成前，不创建 `v1.5` tag 或 Release。
+1.5 可复现交付在不改变产品语义的前提下，将后端包、前端包和 OpenAPI `info.version` 同步为 `1.5.0`，公开交付名保持 `1.5`。Task 1–10 已完成工程实现；Task 11 已取得维护者门禁、候选包独立恢复与浏览器闭环证据，最终归档及限制见 `docs/product/v1.5-reproducible-delivery-acceptance.md`。最近正式发布 tag 仍为 `v1.3.1`；用户发布确认前，不创建 `v1.5` tag 或 Release。
 
 报告级审计接口聚合报告级事件和该报告全部 run 的事件，按时间和稳定序号倒序；公开 payload 递归脱敏和截断。审计覆盖上传、metadata、profile 解析、分析、retry、人工快照、适用性、整改、草稿/正式输出和文件下载。前端使用业务中文名称，不展示原始 JSON。
 
