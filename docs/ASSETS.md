@@ -199,7 +199,7 @@ Get-FileHash "backend/data/reports/Envision Energy 2024-zh.pdf" -Algorithm SHA25
 
 ### 12.2 只允许授权本地恢复
 
-Envision、Goldwind、GRI 官方 PDF、人工复核工作簿、工程 gold、真实模型评估和非公开验收截图继续按 `backend/data/manifests/assets_manifest.json` 管理。它们可以用于维护者门禁，但不进入 Release ZIP。缺少 Goldwind 时发布包测试只允许以 `authorized Goldwind regression asset is not installed` 明确跳过；维护者正式门禁必须先核对资产 SHA-256，并断言没有跳过。
+Envision、Goldwind、GRI 官方 PDF、人工复核工作簿、工程 gold、真实模型评估和非公开验收截图继续按 `backend/data/manifests/assets_manifest.json` 管理。它们可以用于维护者门禁，但不进入 Release ZIP。2026-09-06 经用户批准，发布包仅允许三项精确登记的缺资产跳过：Goldwind 真实报告 E2E，以及依赖 Envision 人工复核工作簿的裁决覆盖、577 结构重建测试。具体测试名和固定原因见 `docs/delivery/CLEAN-ACCEPTANCE.md`；资产存在时仍执行原断言，其他错误不得转为跳过。维护者正式门禁必须先核对资产 SHA-256，并断言没有跳过。
 
 ### 12.3 运行时与备份
 

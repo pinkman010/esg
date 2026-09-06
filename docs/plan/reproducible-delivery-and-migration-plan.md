@@ -1257,7 +1257,7 @@ git commit -m "chore: prepare 1.5 delivery metadata"
 
 ## 16. Task 11：执行最终归档与同机应用级隔离验收
 
-**状态：待执行。** 本任务复用本机已验证的系统工具和依赖下载缓存，从 ZIP 在空项目目录、新 PostgreSQL 实例和新 volume 中重建应用。该范围不包含新 Windows 安装、无缓存安装、完全离线安装或 `setup.exe`；不得将验收结果外推到这些场景。预计耗时记录为本次实际安装、构建与测试时间，不承诺干净机器安装时长。
+**状态：验收中。** 隔离编排及恢复守卫已实现，首次候选已完成业务恢复；完整门禁发现测试端口冲突及两项未分发工作簿依赖，按 2026-09-06 用户批准的精确边界修正后重验。事实与失败记录见 `docs/product/v1.5-reproducible-delivery-acceptance.md`。本任务复用本机已验证的系统工具和依赖下载缓存，从 ZIP 在空项目目录、新 PostgreSQL 实例和新 volume 中重建应用。该范围不包含新 Windows 安装、无缓存安装、完全离线安装或 `setup.exe`；不得将验收结果外推到这些场景。预计耗时记录为本次实际安装、构建与测试时间，不承诺干净机器安装时长。
 
 **文件：**
 
@@ -1269,9 +1269,9 @@ git commit -m "chore: prepare 1.5 delivery metadata"
 - 按需修正：`backend/tests/` 中受本机配置污染的环境加载夹具；只隔离测试上下文，不改生产默认值。
 - 按验收事实同步：`README.md`、`docs/DEVELOPMENT.md`、本计划；仅发现资产边界说明不一致时更新 `docs/ASSETS.md`。
 
-本轮校准只修改本计划。以上文件属于后续 Task 11 实施范围；不预先把待补脚本、恢复接回逻辑或测试结果写成已有能力。若需要放宽 demo 安全校验、改动产品语义或改造安装体系，先停止并请求批准。
+以上文件属于已批准的 Task 11 实施范围；实现与实际验收状态分别登记。若需要放宽 demo 安全校验、改动产品语义或改造安装体系，先停止并请求批准。
 
-- [ ] **Step 1：实现隔离验收编排**
+- [x] **Step 1：实现隔离验收编排**
 
 隔离工作目录只允许创建在 `tmp/clean-acceptance/<run-id>/` 下，分别容纳首次恢复目标与备份恢复目标。每个目标使用独立 Compose project、独立 volume、独立配置和进程清单。运行前解析并核对目标绝对路径确实位于该目录；不得删除工作区根目录、用户目录或现有 Compose volume。旁路证明最终输出到 `tmp/release/`。
 
@@ -1289,7 +1289,7 @@ demo 数据库在各自独立 PostgreSQL 实例中仍名为 `esg_agent_demo`，�
 
 同时将恢复脚本的旧 `tmp/run/*.pid` 守卫对齐到当前 `backend/data/runtime/delivery/processes.json`，按根目录、PID 和进程启动时间识别本目标服务；守卫不得停止其他目录服务或把 PID 复用误判为本应用。此项先补失败测试，再做最小修正。
 
-- [ ] **Step 2：增加脚本契约并验证语法**
+- [x] **Step 2：增加脚本契约并验证语法**
 
 `test_delivery_contracts.py` 增加以下断言：隔离根目录固定为项目 `tmp/clean-acceptance/`、Compose project/volume/监听端口必须隔离、demo 库名保持固定、测试库与迁移库独立、清理目标必须先通过现有 `Assert-EsgPathWithin`、脚本不得使用 `docker compose down -v` 或宽泛递归删除。覆盖空配置及非默认端口初始化、恢复目标已存在拒绝、当前进程守卫、恢复文件校验与接回应用、原服务不受影响等契约。
 
@@ -1307,7 +1307,7 @@ Get-ChildItem -LiteralPath scripts/delivery -Filter *.ps1 | ForEach-Object {
 if ($parseErrors.Count -gt 0) { $parseErrors; exit 1 }
 ```
 
-- [ ] **Step 3：提交隔离验收编排骨架**
+- [x] **Step 3：提交隔离验收编排骨架**
 
 先通过最相关的交付契约、恢复守卫和脚本语法验证，再创建状态为“尚未执行”的验收记录结构并提交脚本，确保后续归档从干净 commit 构建：
 
@@ -1318,7 +1318,7 @@ git commit -m "test: add clean 1.5 delivery harness"
 
 上例列出确定文件；实际新增的对应测试和已批准夹具修正逐个加入索引，不使用 `git add .`，不纳入无关用户改动。Task 11 期间若门禁暴露缺陷，先完成范围内最小修正和验证并独立提交，再从新 commit 重新构建候选包。
 
-- [ ] **Step 4：先执行维护者语义回归门禁**
+- [x] **Step 4：先执行维护者语义回归门禁**
 
 该门禁在含授权资产的维护者环境中执行，不在发布 ZIP 中执行：
 
@@ -1401,7 +1401,7 @@ corepack pnpm test
 corepack pnpm build
 ```
 
-解压包允许且只允许登记的授权报告 E2E 因未分发原始报告而跳过；其他测试不得跳过，特别是 migration 往返不得因未配置连接而跳过。必须记录实际计数和 skip 标识。前端重建仍使用本目标实际 API 地址，不能在测试后退回默认 8000。
+2026-09-06 用户批准调整：解压包仅允许三项精确登记的缺资产跳过，即 Goldwind 授权报告 E2E、Envision 人工复核裁决覆盖测试和 Envision 577 结构重建测试。后两项因未分发人工复核工作簿而登记，测试名及固定原因见 `docs/delivery/CLEAN-ACCEPTANCE.md`。每项最多一次，资产存在时执行原断言；其他错误和其他测试不得跳过，特别是 migration 往返不得因未配置连接而跳过。维护者门禁仍要求授权资产全部就位、零跳过。必须记录实际计数和 skip 标识，不能以增加通用 skip 或改规则绕过失败。测试自行选择可用端口，不占用验收实例端口；前端重建仍使用本目标实际 API 地址，不能在测试后退回默认 8000。
 
 - [ ] **Step 8：执行人工浏览器验收**
 

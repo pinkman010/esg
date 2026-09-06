@@ -2,9 +2,11 @@
 
 ## 1. 适用范围
 
-本文面向只拿到 `esg-agent-1.5-windows-x64.zip` 和 `esg-agent-1.5-SHA256SUMS.txt` 的授权接收方。1.5 当前是可复现交付候选，尚未完成等价干净环境验收，也未创建正式 tag 或 Release。
+本文面向拿到 `esg-agent-1.5-windows-x64.zip`、`esg-agent-1.5-SHA256SUMS.txt` 和归档旁路证明的授权接收方。1.5 当前处于同机应用级隔离验收阶段，尚未创建正式 tag 或 Release；实际结果以 [验收记录](../product/v1.5-reproducible-delivery-acceptance.md) 为准。
 
 交付包提供源码、锁文件、配置模板、数据库 migration、PowerShell 生命周期脚本、合成演示报告和 `ESG-Agent.exe`。启动器只负责调用已交付脚本、显示进度和打开本机网页，不安装或升级任何系统依赖。
+
+本阶段验证以系统依赖已满足为前提，允许使用下载缓存。不承诺全新 Windows、无缓存、离线安装或 `setup.exe` 安装体验。
 
 ## 2. 已验证环境
 
@@ -43,6 +45,7 @@ Get-FileHash ./esg-agent-1.5-windows-x64.zip -Algorithm SHA256
 Get-Content ./esg-agent-1.5-SHA256SUMS.txt
 Expand-Archive ./esg-agent-1.5-windows-x64.zip ./esg-agent-1.5
 cd ./esg-agent-1.5
+Set-ExecutionPolicy -Scope Process Bypass
 ./scripts/delivery/Test-Preflight.ps1
 ./scripts/delivery/Initialize-Environment.ps1
 ./ESG-Agent.exe --no-browser
@@ -50,6 +53,8 @@ cd ./esg-agent-1.5
 ```
 
 第一条命令的哈希必须与 checksum 文件一致。解压后的 `release-manifest.json` 可逐文件核对交付内容。preflight 在尚未初始化时会报告 `INITIALIZATION_REQUIRED:*` warning；基础工具、Docker、固定版本或端口不满足时仍会失败。
+
+按顺序逐条执行；出现错误时停止，不继续启动。归档须解压到新的完整目录，不能覆盖已有安装。默认端口为 PostgreSQL 5432、后端 8000、前端 3000；冲突时见运维文档修改配置，不结束不明进程。checksum 证明文件一致性，接收方仍须通过授权渠道确认归档来源；当前 EXE 没有以安装程序形式分发，不绕过系统安全警告。
 
 `Initialize-Environment.ps1` 默认创建：
 
@@ -96,8 +101,10 @@ EMBEDDING_API_KEY=
 交付包中的 `demo/esg-agent-synthetic-report-2025.pdf` 是虚构、脱敏、固定 8 页的工程样本。它只用于验证上传到草稿下载的产品流程，不代表 GRI 认证、规则正确率样本或专业 ESG 结论。
 
 ```powershell
+. ./scripts/delivery/Delivery.Common.ps1
+$config = Get-EsgEnvMap -Path ./.env
+$backendPort = [int]$config.BACKEND_PORT
 cd ./backend
-$backendPort = if ($env:BACKEND_PORT) { [int]$env:BACKEND_PORT } else { 8000 }
 uv run --no-sync python -m src.tools.verify_delivery_flow `
   --api-base "http://localhost:$backendPort" `
   --report ../demo/esg-agent-synthetic-report-2025.pdf `
@@ -119,3 +126,5 @@ cd ..
 ```
 
 不要把其他安装目录的 `.env`、volume 或 `backend/data/runtime/` 直接复制进来。数据库迁移、备份恢复和故障处理见 `docs/delivery/OPERATIONS.md`。
+
+电脑重启后，先确认 Docker Desktop 已运行且原 volume 可见，再双击同一目录的 EXE。启动器可启动已存在的停止容器，但不会安装 Docker、恢复丢失 volume 或自动迁移数据库。本轮是否实际重启电脑单独登记，不用停止/启动测试代替重启证据。

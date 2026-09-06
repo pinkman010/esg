@@ -45,7 +45,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/delivery/Invoke-
 8. 使用合成演示报告完成真实 HTTP 闭环：上传、metadata、分析、577 项范围、499 个独立判断、78 个上下文项、0 method pending、人工复核、整改、草稿、逐文件下载及审计。验收不生成正式输出。
 9. 同时核对空模型密钥、`OCR_ENABLED=false`、`EMBEDDING_ENABLED=false`、请求 `confirm_llm=false` 和 `enable_ocr=false`，以及 AI 建议为 0、无本次 OCR evidence、无本次 embedding 写入。配置、请求、数据库、日志和禁用分支测试相互印证零外部调用；安装联网单独记录。
 10. 通过 `ESG-Agent.exe --stop` 停止本目标前后端，再生成数据库及本次合成 runtime 备份。在第二个空项目及独立 PostgreSQL 实例中恢复到尚不存在的 `esg_agent_demo`；先以 `POSTGRES_DB=postgres` 启动该实例，不先建 demo 库再删除。验证并部署恢复运行文件到新目标的空 demo 运行目录，核对原 PDF 与导出相对路径均指向新 runtime；生成对应配置与前端构建清单，通过 EXE 重新启动，核对 health、revision、数据库各表记录指纹、原 PDF/导出下载哈希和审计记录。
-11. 在解压目录运行后端全量 pytest、Ruff，以及前端 `corepack pnpm test`、`corepack pnpm lint`、`corepack pnpm typecheck`、`corepack pnpm build`。为测试子进程显式设置独立 `TEST_DATABASE_URL`、`MIGRATION_TEST_DATABASE_URL`，清除 demo 环境覆盖；不全局强制 `APP_ENV=main`，不移动用户 `.env`。仅允许已登记的授权 Goldwind 资产测试跳过，migration 往返不得跳过；前端重建仍使用本目标实际 API 地址。
+11. 在解压目录运行后端全量 pytest、Ruff，以及前端 `corepack pnpm test`、`corepack pnpm lint`、`corepack pnpm typecheck`、`corepack pnpm build`。为测试子进程显式设置独立 `TEST_DATABASE_URL`、`MIGRATION_TEST_DATABASE_URL`，清除 demo 环境覆盖；不全局强制 `APP_ENV=main`，不移动用户 `.env`。仅允许第 4 节精确登记的三项缺资产跳过，migration 往返不得跳过；前端测试使用自身默认配置，只有重建注入本目标实际 API 地址。
 12. 在记录版本的 Chrome/Edge 中检查桌面 1280×720、移动端 390×844、产品闭环与无新增 console error。人工双击解压目录 EXE，每次打开一次本机网页，连续点击不增加前后端 PID；`--status` 不写状态，`--stop` 只停止本目录服务。OCR 展示回归使用既有授权夹具或前端测试，不为展示调用 OCR。是否实际重启电脑单独记录。
 13. 停止本次验收目标前后端并确认端口释放，保留日志和 volume；如停止本次 PostgreSQL 容器，仍须保留 volume。核对现有应用与原数据卷未受影响。候选记录提交后，从最终 commit 重建并复验 manifest、空库 migration、health、合成闭环与备份恢复，再形成旁路证明。
 
@@ -59,11 +59,21 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/delivery/Invoke-
 | 产品结构 | `577/499/78/0`；维护者 Envision 门禁保持 0 global fallback、0 新增 false disclosed、0 新增 wrong source page |
 | 外部能力 | LLM、embedding、OCR、VLM 全部关闭且零调用 |
 | 合成演示 | 上传到草稿下载和审计全链路通过；不生成正式输出 |
-| 授权资产 | 发布包环境允许 Goldwind 单项以固定原因跳过；维护者门禁必须安装并核对 SHA-256，且不允许跳过 |
+| 授权资产 | 发布包环境只允许下表三项缺资产跳过；维护者门禁必须安装并核对 SHA-256，且不允许跳过 |
 | 前端 | 通过 Corepack 执行 test、lint、typecheck、production build；lint 0 error，只接受两条已登记既有 warning |
 | 后端 | 全量 pytest 与 Ruff 通过 |
 | 归档 | 连续两次构建 ZIP SHA-256 相同；内外 manifest 一致 |
 | 备份恢复 | 第二个独立实例恢复后可经 EXE 启动，health、下载文件与审计核对通过；原库和原 volume 未改变 |
+
+2026-09-06 用户批准以下精确清单；每个测试最多跳过一次，测试身份与原因均匹配才接受。资产存在时执行原测试断言，不把解析、哈希或规则失败转为 skip。
+
+| 测试身份 | 缺资产原因 |
+| --- | --- |
+| `tests.api.test_phase17_product_closure_e2e.test_goldwind_digital_pdf_product_closure[asyncio]` | `authorized Goldwind regression asset is not installed` |
+| `tests.services.test_ai_evaluation_service.test_final_adjudication_overlays_manual_baseline_without_mutating_workbook` | `authorized Envision manual review workbook is not installed` |
+| `tests.tools.test_build_requirement_structure_v2.test_real_v3_structure_has_frozen_577_scope` | `authorized Envision manual review workbook is not installed` |
+
+维护者门禁禁止上述 skip。交付包缺少这些非分发资产不影响合成业务闭环验收，但不能由此宣称在交付包内重新验证了真实报告语义。
 
 ## 5. 必须留存的旁路证明
 

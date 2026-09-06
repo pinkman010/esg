@@ -37,7 +37,8 @@ Get-Content ./backend/data/runtime/logs/preflight.json
 
 - `esg_agent`：维护者正式/历史运行库，不进入发布包。
 - `esg_agent_demo`：接收方 demo 库，用于本地演示。
-- `esg_agent_test`：临时 migration 或自动测试库，不承载正式数据。
+- `esg_agent_test` 或本次唯一 `esg_agent_test_*`：自动测试库，不承载正式数据。
+- `esg_agent_migration_test_*`：唯一临时 migration 往返库；与应用库和其他测试库分离。
 
 空库初始化：
 
@@ -67,17 +68,49 @@ Get-Content ./backend/data/runtime/logs/preflight.json
 ./scripts/delivery/New-EsgAgentBackup.ps1 -Environment demo -IncludeRuntime
 ```
 
-每个备份 ZIP 都有外部 `.sha256`，内部包含 `backup-manifest.json` 和 `SHA256SUMS.txt`。恢复只允许写入尚不存在的新数据库，目标名必须双重确认：
+每个备份 ZIP 都有外部 `.sha256`，内部包含 `backup-manifest.json` 和 `SHA256SUMS.txt`。完整恢复前先停止源应用，再生成包含 runtime 的一致备份；停止动作不删除数据库。
 
 ```powershell
 ./scripts/delivery/Stop-EsgAgent.ps1
-./scripts/delivery/Restore-EsgAgentBackup.ps1 `
-  -ArchivePath ./backups/<approved-backup>.zip `
-  -TargetDatabase esg_agent_demo_restore `
-  -ConfirmDatabase esg_agent_demo_restore
+./scripts/delivery/New-EsgAgentBackup.ps1 -Environment demo -IncludeRuntime
 ```
 
-路径规范化默认只做 dry-run。确认旧绝对路径能够按文件哈希唯一匹配当前 runtime 后，才增加 `-ApplyPathNormalization`。恢复成功并完成 health 与报告计数核对前，不删除原库或原备份。
+### 4.1 接回 demo 应用的恢复顺序
+
+使用新解压目录、独立 Compose project、独立端口和新 volume。该实例先以 `POSTGRES_DB=postgres` 启动，恢复目标仍为 `esg_agent_demo`，且恢复前必须不存在。不要先运行默认完整初始化创建 demo 库再删除，也不要让 demo 连接 `esg_agent_demo_restore`；demo 安全校验固定数据库名。
+
+1. 校验原备份 ZIP 及外部 `.sha256`，将二者复制到新目录的 `backups/`；原件保留。
+2. 以 `.env.example` 建立新配置，生成新密码及 Compose 名，选定三个可用端口，设置 `POSTGRES_DB=postgres`。模型 key 保持空值、OCR/embedding 关闭。使用新的 PowerShell 会话，不继承其他应用的 `COMPOSE_*`、`UV_PROJECT_ENVIRONMENT` 或数据库配置。
+3. 在 `backend/` 执行 `uv sync --frozen` 安装新虚拟环境；在新目录运行 `docker compose --env-file .env -f docker-compose.yml up -d postgres`，核对新 project/volume 和 PostgreSQL health。
+4. 执行恢复，目标数据库名双重确认：
+
+```powershell
+./scripts/delivery/Restore-EsgAgentBackup.ps1 `
+  -ArchivePath ./backups/approved-backup.zip `
+  -TargetDatabase esg_agent_demo `
+  -ConfirmDatabase esg_agent_demo
+```
+
+5. 恢复工具把运行文件放在 `backend/data/runtime/restores/esg_agent_demo/`，不会自动切换运行路径。核对备份清单与文件 SHA-256，将已验证的 `uploads/`、`derived/`、`exports/` 部署到新目标空的 `backend/data/runtime/demo/`；目标非空则停止，不覆盖。数据库中的原 PDF 与导出路径必须解析到新目标，不能回指源安装目录。
+6. 在新目录执行下列命令，重建实际 API 地址和绑定本目录的前端构建清单，然后启动：
+
+```powershell
+./scripts/delivery/Initialize-Environment.ps1 -Environment demo -VolumeMode existing -UseExistingConfig
+./ESG-Agent.exe --no-browser
+./scripts/delivery/Test-EsgAgent.ps1
+```
+
+7. 核对 migration、数据库记录、原 PDF 下载、所有草稿文件 SHA-256、人工快照、整改与审计。验证完成前保留源安装、原库和原备份；失败目标及日志也保留。
+
+上述完整接回流程在 [同机隔离验收脚本](../../scripts/delivery/Invoke-CleanAcceptance.ps1) 中有可审计实现。该脚本自动流程只处理本次合成 demo；真实业务备份仍需操作员单独确认数据范围，不能混入源码 ZIP。
+
+### 4.2 旧路径与进程守卫
+
+路径规范化默认只做 dry-run。`ready`、`ambiguous`、`no_hash_match` 等需要人工处理，命令退出 0 不代表路径已经迁移。确认旧绝对路径能够按文件哈希唯一匹配当前 runtime 后，才增加 `-ApplyPathNormalization`；不能用未迁移的路径直接宣布应用恢复成功。
+
+恢复守卫读取 UTF-8 的 `backend/data/runtime/delivery/processes.json`，校验目录、根哈希、PID 和精确 UTC 启动时间。活的本应用进程返回 `APPLICATION_STILL_RUNNING`；退出或 PID 已复用的记录不误拦，损坏、重复字段、身份不一致或无法判明状态的清单拒绝恢复。不得通过删除清单绕过守卫。
+
+Windows PowerShell 5.1 对非标准附加 `metadata.__type` 对象/数组保留原生 JSON 解析限制；实际启动器生成的清单不使用此字段。
 
 ## 5. 故障矩阵
 

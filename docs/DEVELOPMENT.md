@@ -821,7 +821,9 @@ corepack pnpm typecheck
 corepack pnpm build
 ```
 
-前端构建时保留当前隔离目标实际的 `NEXT_PUBLIC_API_BASE_URL`。记录本轮实际通过、skip 和 warning 数，不用历史计数或分项补跑替代完整门禁。验收编排脚本、恢复状态守卫对齐及恢复后接回 demo 的联调仍待 Task 11 完成；本节不表示这些环节已经实现或通过。
+仅前端 production build 注入当前隔离目标实际的 `NEXT_PUBLIC_API_BASE_URL`；test/lint/typecheck 清除继承覆盖，由测试夹具控制默认值。验收编排脚本及 UTF-8 当前进程恢复守卫已实现，执行状态和实际通过数见 `docs/product/v1.5-reproducible-delivery-acceptance.md`，不用历史计数或分项补跑替代完整门禁。
+
+2026-09-06 经用户批准，交付包缺资产时仅允许 Goldwind E2E 与两项 Envision 人工复核工作簿测试精确跳过，测试名、固定原因及每项最多一次的限制见 `docs/delivery/CLEAN-ACCEPTANCE.md`。维护者必须准备授权资产并通过全部测试，禁止任何 skip；migration 往返在两个环境中都必须实际执行。
 
 归档只允许 tracked worktree 无差异时构建：
 
