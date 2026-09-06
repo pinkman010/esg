@@ -18,15 +18,80 @@ if ($TargetDatabase -ne $ConfirmDatabase) {
   throw "DATABASE_CONFIRMATION_MISMATCH: target database was not confirmed"
 }
 
-$stateRoot = Join-Path $projectRoot "tmp\run"
-foreach ($pidName in @("backend.pid", "frontend.pid")) {
-  $pidPath = Join-Path $stateRoot $pidName
-  if (Test-Path -LiteralPath $pidPath -PathType Leaf) {
-    $processId = 0
-    if ([int]::TryParse((Get-Content -LiteralPath $pidPath -Raw).Trim(), [ref]$processId)) {
-      if (Get-Process -Id $processId -ErrorAction SilentlyContinue) {
-        throw "APPLICATION_STILL_RUNNING: stop frontend and backend before restore"
+$processManifestPath = Get-EsgProcessManifestPath
+if (Test-Path -LiteralPath $processManifestPath) {
+  try {
+    if (-not (Test-Path -LiteralPath $processManifestPath -PathType Leaf)) {
+      throw "process manifest must be a file"
+    }
+    $manifestText = Get-Content -LiteralPath $processManifestPath -Raw
+    if (-not $manifestText.TrimStart().StartsWith("{")) {
+      throw "process manifest must be a JSON object"
+    }
+    $processManifest = $manifestText | ConvertFrom-Json
+    if ($processManifest -isnot [System.Management.Automation.PSCustomObject] -or
+        ($processManifest.schema_version -isnot [int] -and $processManifest.schema_version -isnot [long]) -or
+        $processManifest.schema_version -ne 1 -or
+        $processManifest.root_hash -isnot [string] -or
+        $processManifest.root_hash -notmatch '^[A-Fa-f0-9]{64}$' -or
+        $processManifest.project_root -isnot [string] -or
+        -not [System.IO.Path]::IsPathRooted($processManifest.project_root) -or
+        $null -eq $processManifest.PSObject.Properties['backend'] -or
+        $null -eq $processManifest.PSObject.Properties['frontend']) {
+      throw "process manifest identity is incomplete"
+    }
+    $recordedRoot = [System.IO.Path]::GetFullPath($processManifest.project_root).TrimEnd("\")
+  } catch {
+    throw "PROCESS_MANIFEST_INVALID: process manifest is unreadable or malformed"
+  }
+  if ($processManifest.root_hash -ne (Get-EsgRootHash) -or
+      -not $recordedRoot.Equals($projectRoot.TrimEnd("\"), [System.StringComparison]::OrdinalIgnoreCase)) {
+    throw "PROCESS_MANIFEST_ROOT_MISMATCH: process manifest belongs to another checkout"
+  }
+
+  foreach ($serviceName in @("backend", "frontend")) {
+    $record = $processManifest.$serviceName
+    if ($null -eq $record) { continue }
+    try {
+      if ($record -isnot [System.Management.Automation.PSCustomObject] -or
+          ($record.pid -isnot [int] -and $record.pid -isnot [long]) -or
+          $record.pid -lt 1 -or $record.pid -gt [int]::MaxValue -or
+          $record.working_directory -isnot [string] -or
+          -not [System.IO.Path]::IsPathRooted($record.working_directory)) {
+        throw "process record identity is invalid"
       }
+      $recordedPid = [int]$record.pid
+      $recordedDirectory = [System.IO.Path]::GetFullPath($record.working_directory).TrimEnd("\")
+      # PowerShell 7 converts JSON dates to DateTime; 5.1 retains strings.
+      $recordedStart = $record.process_started_at_utc
+      if ($recordedStart -is [datetime] -and
+          $recordedStart.Kind -eq [System.DateTimeKind]::Unspecified) {
+        throw "process start time must have a UTC offset"
+      }
+      $expectedStart = ConvertTo-EsgUtcDateTime -Value $recordedStart
+    } catch {
+      throw "PROCESS_MANIFEST_INVALID: $serviceName process record is malformed"
+    }
+    $expectedDirectory = Join-Path $projectRoot $serviceName
+    if (-not $recordedDirectory.Equals($expectedDirectory, [System.StringComparison]::OrdinalIgnoreCase)) {
+      throw "PROCESS_MANIFEST_ROOT_MISMATCH: $serviceName process directory belongs to another checkout"
+    }
+
+    try {
+      $process = Get-Process -Id $recordedPid -ErrorAction Stop
+    } catch {
+      if ($_.FullyQualifiedErrorId -like "NoProcessFoundForGivenId,*") { continue }
+      throw "PROCESS_STATE_UNVERIFIED: unable to inspect $serviceName process"
+    }
+    try {
+      if ($process.HasExited) { continue }
+      $actualStart = $process.StartTime.ToUniversalTime()
+    } catch {
+      throw "PROCESS_STATE_UNVERIFIED: unable to verify $serviceName process start time"
+    }
+    # Exact UTC identity avoids treating a reused PID as the recorded application.
+    if ($actualStart.Ticks -eq $expectedStart.Ticks) {
+      throw "APPLICATION_STILL_RUNNING: stop frontend and backend before restore"
     }
   }
 }
