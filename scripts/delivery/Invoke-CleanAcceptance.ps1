@@ -281,7 +281,7 @@ function Get-EsgAcceptanceDatabaseSnapshot {
 }
 
 function Test-EsgAcceptanceJUnit {
-  param([string]$Path, [switch]$AllowGoldwindSkip)
+  param([string]$Path, [switch]$AllowAuthorizedAssetSkips)
   $settings = New-Object Xml.XmlReaderSettings
   $settings.DtdProcessing = [Xml.DtdProcessing]::Prohibit
   $reader = [Xml.XmlReader]::Create($Path, $settings)
@@ -289,16 +289,24 @@ function Test-EsgAcceptanceJUnit {
   try { $document.Load($reader) } finally { $reader.Dispose() }
   $cases = @($document.SelectNodes('//testcase'))
   if (-not $cases.Count -or $document.SelectNodes('//failure|//error').Count) { throw 'ACCEPTANCE_TEST_FAILURE' }
+  $allowedSkips = @(
+    @{ classname = 'tests.api.test_phase17_product_closure_e2e'; name = 'test_goldwind_digital_pdf_product_closure[asyncio]'; reason = 'authorized Goldwind regression asset is not installed' },
+    @{ classname = 'tests.services.test_ai_evaluation_service'; name = 'test_final_adjudication_overlays_manual_baseline_without_mutating_workbook'; reason = 'authorized Envision manual review workbook is not installed' },
+    @{ classname = 'tests.tools.test_build_requirement_structure_v2'; name = 'test_real_v3_structure_has_frozen_577_scope'; reason = 'authorized Envision manual review workbook is not installed' }
+  )
+  $seenSkips = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
   $skipped = @($document.SelectNodes('//testcase[skipped]'))
   foreach ($case in $skipped) {
-    if (-not $AllowGoldwindSkip -or $case.GetAttribute('classname') -ne 'tests.api.test_phase17_product_closure_e2e' -or
-        $case.GetAttribute('name') -notmatch '^test_goldwind_digital_pdf_product_closure(?:\[asyncio\])?$' -or
-        $case.SelectSingleNode('skipped').GetAttribute('message') -ne 'authorized Goldwind regression asset is not installed') {
+    $matchedSkips = @($allowedSkips | Where-Object {
+      $_.classname -ceq $case.GetAttribute('classname') -and $_.name -ceq $case.GetAttribute('name') -and
+      $_.reason -ceq $case.SelectSingleNode('skipped').GetAttribute('message')
+    })
+    if (-not $AllowAuthorizedAssetSkips -or $matchedSkips.Count -ne 1 -or $case.SelectNodes('skipped').Count -ne 1 -or
+        -not $seenSkips.Add($case.GetAttribute('classname') + '::' + $case.GetAttribute('name'))) {
       throw 'ACCEPTANCE_TEST_SKIP_INVALID'
     }
   }
-  if ($skipped.Count -gt 1) { throw 'ACCEPTANCE_TEST_SKIP_INVALID' }
-  $migration = @($cases | Where-Object { $_.GetAttribute('classname') -eq 'tests.db.test_migration_roundtrip' -and $_.GetAttribute('name') -eq 'test_empty_database_upgrade_downgrade_upgrade_roundtrip' -and -not $_.SelectSingleNode('skipped') })
+  $migration = @($cases | Where-Object { $_.GetAttribute('classname') -ceq 'tests.db.test_migration_roundtrip' -and $_.GetAttribute('name') -ceq 'test_empty_database_upgrade_downgrade_upgrade_roundtrip' -and -not $_.SelectSingleNode('skipped') })
   if ($migration.Count -ne 1) { throw 'ACCEPTANCE_MIGRATION_TEST_MISSING' }
   return [ordered]@{ total = $cases.Count; passed = $cases.Count - $skipped.Count; skipped = $skipped.Count; migration_roundtrip = 'passed' }
 }
@@ -329,7 +337,7 @@ function Get-EsgAcceptancePostgresIdentity {
 }
 
 function Invoke-EsgAcceptanceGates {
-  param([string]$Target, [int]$PgPort, [int]$ApiPort, [string]$Password, [string]$TestSuffix, [switch]$AllowGoldwindSkip)
+  param([string]$Target, [int]$PgPort, [int]$ApiPort, [string]$Password, [string]$TestSuffix, [switch]$AllowAuthorizedAssetSkips)
   if ($TestSuffix -notmatch '^[a-z0-9_]+$') { throw 'ACCEPTANCE_TEST_SUFFIX_INVALID' }
   New-Item -ItemType Directory -Path (Join-Path $Target 'tmp') -Force | Out-Null
   $testEnv = @{
@@ -340,7 +348,7 @@ function Invoke-EsgAcceptanceGates {
   Invoke-EsgAcceptanceStep -Target $backend -Name 'backend-ruff' -Command 'uv.exe' -Arguments @('run', '--no-sync', 'ruff', 'check', '.') -Environment $testEnv | Out-Null
   Invoke-EsgAcceptanceStep -Target $backend -Name 'backend-pytest' -Command 'uv.exe' `
     -Arguments @('run', '--no-sync', 'pytest', '-q', '-ra', '--junitxml=../tmp/acceptance-pytest.xml', '--basetemp=../tmp/acceptance-pytest') -Environment $testEnv -TimeoutSeconds 3600 | Out-Null
-  $summary = Test-EsgAcceptanceJUnit -Path (Join-Path $Target 'tmp/acceptance-pytest.xml') -AllowGoldwindSkip:$AllowGoldwindSkip
+  $summary = Test-EsgAcceptanceJUnit -Path (Join-Path $Target 'tmp/acceptance-pytest.xml') -AllowAuthorizedAssetSkips:$AllowAuthorizedAssetSkips
   Write-EsgJsonFile -Path (Join-Path $Target 'tmp/acceptance-test-summary.json') -Value $summary
   foreach ($gate in @('lint', 'typecheck', 'test', 'build')) {
     $frontendEnvironment = if ($gate -eq 'build') { @{ NEXT_PUBLIC_API_BASE_URL = "http://localhost:$ApiPort" } } else { @{} }
@@ -491,7 +499,7 @@ function Invoke-EsgCleanAcceptance {
     Invoke-EsgAcceptanceStep -Target $restore -Name 'exe-stop-restored' -Command (Join-Path $restore 'ESG-Agent.exe') -Arguments @('--stop') | Out-Null
     $startedTargets.Remove($restore) | Out-Null
     if ($Mode -eq 'Full') {
-      $record.tests = Invoke-EsgAcceptanceGates -Target $source -PgPort $PostgresPort -ApiPort $BackendPort -Password $password -TestSuffix $RunId.Replace('-', '_') -AllowGoldwindSkip
+      $record.tests = Invoke-EsgAcceptanceGates -Target $source -PgPort $PostgresPort -ApiPort $BackendPort -Password $password -TestSuffix $RunId.Replace('-', '_') -AllowAuthorizedAssetSkips
     }
     $record.status = 'automated_passed'
   } catch {

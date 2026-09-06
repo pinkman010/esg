@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib
 import json
 import os
 import subprocess
@@ -14,6 +15,23 @@ import pytest
 ROOT = Path(__file__).resolve().parents[3]
 HARNESS = ROOT / "scripts/delivery/Invoke-CleanAcceptance.ps1"
 POWERSHELL = Path(os.environ["WINDIR"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+AUTHORIZED_ASSET_SKIPS = (
+    (
+        "tests.api.test_phase17_product_closure_e2e",
+        "test_goldwind_digital_pdf_product_closure[asyncio]",
+        "authorized Goldwind regression asset is not installed",
+    ),
+    (
+        "tests.services.test_ai_evaluation_service",
+        "test_final_adjudication_overlays_manual_baseline_without_mutating_workbook",
+        "authorized Envision manual review workbook is not installed",
+    ),
+    (
+        "tests.tools.test_build_requirement_structure_v2",
+        "test_real_v3_structure_has_frozen_577_scope",
+        "authorized Envision manual review workbook is not installed",
+    ),
+)
 
 
 def run_script(code: str, **values: str) -> subprocess.CompletedProcess[str]:
@@ -233,7 +251,7 @@ def test_acceptance_junit_rejects_unregistered_skip_and_requires_migration(tmp_p
     path = tmp_path / "pytest.xml"
     migration = '<testcase classname="tests.db.test_migration_roundtrip" name="test_empty_database_upgrade_downgrade_upgrade_roundtrip"/>'
     path.write_text('<testsuites><testsuite>' + migration + '</testsuite></testsuites>', encoding="utf-8")
-    code = 'Test-EsgAcceptanceJUnit -Path $env:TEST_JUNIT -AllowGoldwindSkip | ConvertTo-Json'
+    code = 'Test-EsgAcceptanceJUnit -Path $env:TEST_JUNIT -AllowAuthorizedAssetSkips | ConvertTo-Json'
     result = run_script(code, TEST_JUNIT=str(path))
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["passed"] == 1
@@ -245,6 +263,137 @@ def test_acceptance_junit_rejects_unregistered_skip_and_requires_migration(tmp_p
     missing = run_script(code, TEST_JUNIT=str(path))
     assert missing.returncode != 0
     assert "ACCEPTANCE_MIGRATION_TEST_MISSING" in missing.stderr
+
+
+def _asset_skip_junit(tmp_path, skipped):
+    from xml.etree import ElementTree
+
+    suites = ElementTree.Element("testsuites")
+    suite = ElementTree.SubElement(suites, "testsuite")
+    ElementTree.SubElement(
+        suite, "testcase", classname="tests.db.test_migration_roundtrip",
+        name="test_empty_database_upgrade_downgrade_upgrade_roundtrip",
+    )
+    for classname, name, reason in skipped:
+        case = ElementTree.SubElement(suite, "testcase", classname=classname, name=name)
+        ElementTree.SubElement(case, "skipped", message=reason)
+    path = tmp_path / "asset-skips.xml"
+    ElementTree.ElementTree(suites).write(path, encoding="utf-8", xml_declaration=True)
+    return path
+
+
+def test_acceptance_junit_allows_only_registered_missing_assets_in_delivery(tmp_path):
+    path = _asset_skip_junit(tmp_path, AUTHORIZED_ASSET_SKIPS)
+    result = run_script(
+        "Test-EsgAcceptanceJUnit -Path $env:TEST_JUNIT -AllowAuthorizedAssetSkips | ConvertTo-Json",
+        TEST_JUNIT=str(path),
+    )
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == {
+        "total": 4, "passed": 1, "skipped": 3, "migration_roundtrip": "passed",
+    }
+
+
+@pytest.mark.parametrize("asset_skip", AUTHORIZED_ASSET_SKIPS)
+def test_acceptance_junit_maintainer_rejects_each_missing_asset(tmp_path, asset_skip):
+    path = _asset_skip_junit(tmp_path, [asset_skip])
+    result = run_script(
+        "Test-EsgAcceptanceJUnit -Path $env:TEST_JUNIT -AllowAuthorizedAssetSkips:$false",
+        TEST_JUNIT=str(path),
+    )
+    assert result.returncode != 0
+    assert "ACCEPTANCE_TEST_SKIP_INVALID" in result.stderr
+
+
+@pytest.mark.parametrize("asset_skip", AUTHORIZED_ASSET_SKIPS)
+@pytest.mark.parametrize("mutation", ["classname", "name", "reason", "case", "duplicate"])
+def test_acceptance_junit_rejects_spoofed_or_duplicate_asset_skips(tmp_path, asset_skip, mutation):
+    classname, name, reason = asset_skip
+    changed = {
+        "classname": (classname + ".other", name, reason),
+        "name": (classname, name + "_other", reason),
+        "reason": (classname, name, reason + " (other failure)"),
+        "case": (classname.upper(), name, reason),
+        "duplicate": asset_skip,
+    }[mutation]
+    skipped = [asset_skip, asset_skip] if mutation == "duplicate" else [changed]
+    path = _asset_skip_junit(tmp_path, skipped)
+    result = run_script(
+        "Test-EsgAcceptanceJUnit -Path $env:TEST_JUNIT -AllowAuthorizedAssetSkips",
+        TEST_JUNIT=str(path),
+    )
+    assert result.returncode != 0
+    assert "ACCEPTANCE_TEST_SKIP_INVALID" in result.stderr
+
+
+@pytest.mark.parametrize("delivery", [False, True])
+def test_acceptance_junit_accepts_executed_migration_without_skips(tmp_path, delivery):
+    path = _asset_skip_junit(tmp_path, ())
+    result = run_script(
+        "Test-EsgAcceptanceJUnit -Path $env:TEST_JUNIT "
+        + ("-AllowAuthorizedAssetSkips " if delivery else "")
+        + "| ConvertTo-Json",
+        TEST_JUNIT=str(path),
+    )
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == {
+        "total": 1, "passed": 1, "skipped": 0, "migration_roundtrip": "passed",
+    }
+
+
+@pytest.mark.parametrize("delivery", [False, True])
+@pytest.mark.parametrize("migration_state", ["missing", "skipped", "duplicate"])
+def test_acceptance_junit_requires_one_executed_migration_in_both_modes(tmp_path, delivery, migration_state):
+    migration = (
+        '<testcase classname="tests.db.test_migration_roundtrip" '
+        'name="test_empty_database_upgrade_downgrade_upgrade_roundtrip">'
+    )
+    cases = {
+        "missing": '<testcase name="other"/>',
+        "skipped": migration + '<skipped message="database unavailable"/></testcase>',
+        "duplicate": (migration + '</testcase>') * 2,
+    }[migration_state]
+    path = tmp_path / "migration.xml"
+    path.write_text(
+        '<testsuites><testsuite>' + cases + '</testsuite></testsuites>',
+        encoding="utf-8",
+    )
+    result = run_script(
+        "Test-EsgAcceptanceJUnit -Path $env:TEST_JUNIT "
+        + ("-AllowAuthorizedAssetSkips" if delivery else ""),
+        TEST_JUNIT=str(path),
+    )
+    assert result.returncode != 0
+    error = "ACCEPTANCE_TEST_SKIP_INVALID" if migration_state == "skipped" else "ACCEPTANCE_MIGRATION_TEST_MISSING"
+    assert error in result.stderr
+
+
+@pytest.mark.parametrize("asset_skip", AUTHORIZED_ASSET_SKIPS[1:])
+@pytest.mark.parametrize("workbook_present", [False, True])
+def test_envision_asset_tests_skip_only_absent_workbook(tmp_path, monkeypatch, asset_skip, workbook_present):
+    classname, name, reason = asset_skip
+    module = importlib.import_module(classname)
+    monkeypatch.setattr(module, "__file__", str(tmp_path / Path(*classname.split(".")).with_suffix(".py")))
+    if workbook_present:
+        workbook = tmp_path / "data/review_inputs/envision_2024/manual/envision_2024_577_manual_review_second_review_Pro_20260719.xlsx"
+        workbook.parent.mkdir(parents=True)
+        workbook.write_bytes(b"invalid workbook must fail, never skip")
+        for filename in ("gri_requirement_checklist.json", "gri_requirement_checklist_v3.json"):
+            target = tmp_path / "data/manifests" / filename
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((ROOT / "backend/data/manifests" / filename).read_bytes())
+    error = pytest.skip.Exception
+    match = "^" + reason + "$"
+    if workbook_present:
+        if classname == "tests.tools.test_build_requirement_structure_v2":
+            error, match = ValueError, "review workbook SHA256 mismatch"
+        else:
+            error, match = zipfile.BadZipFile, "File is not a zip file"
+    with pytest.raises(error, match=match):
+        if classname == "tests.tools.test_build_requirement_structure_v2":
+            getattr(module, name)(tmp_path)
+        else:
+            getattr(module, name)()
 
 
 def test_acceptance_restore_paths_must_be_relative_to_new_runtime(tmp_path):

@@ -337,6 +337,10 @@ def test_real_v3_structure_has_frozen_577_scope(tmp_path):
         / "data/review_inputs/envision_2024/manual/"
         "envision_2024_577_manual_review_second_review_Pro_20260719.xlsx"
     )
+    try:
+        workbook_path.stat()
+    except FileNotFoundError:
+        pytest.skip("authorized Envision manual review workbook is not installed")
     checklist_path = backend_root / "data/manifests/gri_requirement_checklist.json"
     adjudication_path = (
         backend_root

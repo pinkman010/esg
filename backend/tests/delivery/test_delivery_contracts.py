@@ -4,8 +4,10 @@ import ast
 import json
 import os
 import shutil
+import socket
 import subprocess
 import tomllib
+from contextlib import ExitStack
 from pathlib import Path
 
 
@@ -394,13 +396,6 @@ def test_preflight_supports_uninitialized_release_layout(tmp_path):
         shutil.copy2(source, target)
 
     environment = os.environ.copy()
-    environment.update(
-        {
-            "POSTGRES_PORT": "15432",
-            "BACKEND_PORT": "18000",
-            "FRONTEND_PORT": "13000",
-        }
-    )
     path_entries = [
         entry
         for entry in environment["PATH"].split(os.pathsep)
@@ -410,23 +405,31 @@ def test_preflight_supports_uninitialized_release_layout(tmp_path):
     assert shutil.which("pnpm", path=environment["PATH"]) is None
     assert shutil.which("corepack", path=environment["PATH"]) is not None
     powershell = Path(os.environ["WINDIR"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
-    completed = subprocess.run(
-        [
-            str(powershell),
-            "-NoLogo",
-            "-NoProfile",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-File",
-            str(release_root / "scripts/delivery/Test-Preflight.ps1"),
-            "-Quiet",
-        ],
-        env=environment,
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=False,
-    )
+    with ExitStack() as reservations:
+        for name in ("POSTGRES_PORT", "BACKEND_PORT", "FRONTEND_PORT"):
+            # The OS allocates a free, non-excluded port. Keep it bound without
+            # listening throughout preflight so other tests cannot claim it.
+            reserved = reservations.enter_context(socket.socket())
+            reserved.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            reserved.bind(("0.0.0.0", 0))
+            environment[name] = str(reserved.getsockname()[1])
+        completed = subprocess.run(
+            [
+                str(powershell),
+                "-NoLogo",
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                str(release_root / "scripts/delivery/Test-Preflight.ps1"),
+                "-Quiet",
+            ],
+            env=environment,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
 
     assert completed.returncode == 0, completed.stderr
     result = json.loads(

@@ -100,6 +100,10 @@ def test_final_adjudication_overlays_manual_baseline_without_mutating_workbook()
         / "data/review_inputs/envision_2024/manual/"
         "envision_2024_577_manual_review_second_review_Pro_20260719.xlsx"
     )
+    try:
+        workbook_path.stat()
+    except FileNotFoundError:
+        pytest.skip("authorized Envision manual review workbook is not installed")
     adjudication_path = (
         backend_root
         / "data/review_inputs/envision_2024/adjudication/"
