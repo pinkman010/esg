@@ -64,6 +64,8 @@ def _minimal_repo(tmp_path: Path) -> tuple[Path, str]:
     repo = tmp_path / "repo"
     repo.mkdir()
     _git(repo, "init", "-b", "main")
+    # Acceptance ZIPs nest this fixture beneath a long Windows extraction path.
+    _git(repo, "config", "--local", "core.longpaths", "true")
     _git(repo, "config", "user.name", "Delivery Test")
     _git(repo, "config", "user.email", "delivery@example.invalid")
     for relative_path in (
