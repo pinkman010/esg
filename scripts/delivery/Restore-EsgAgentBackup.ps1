@@ -28,38 +28,44 @@ if (Test-Path -LiteralPath $processManifestPath) {
     if (-not $manifestText.TrimStart().StartsWith("{")) {
       throw "process manifest must be a JSON object"
     }
-    # ConvertFrom-Json overwrites duplicate keys. Check decoded property names in
-    # each JSON object first, using the JSON reader shared by PowerShell 5.1/7.
-    Add-Type -AssemblyName System.Runtime.Serialization
-    $jsonReader = [System.Runtime.Serialization.Json.JsonReaderWriterFactory]::CreateJsonReader(
-      [System.Text.Encoding]::UTF8.GetBytes($manifestText),
-      [System.Xml.XmlDictionaryReaderQuotas]::Max
-    )
-    try {
-      $objectKeys = @{}
-      while ($jsonReader.Read()) {
-        if ($jsonReader.NodeType -eq [System.Xml.XmlNodeType]::Element) {
-          $parentDepth = $jsonReader.Depth - 1
-          if ($objectKeys.ContainsKey($parentDepth)) {
-            # JSON names requiring XML mapping (including Unicode escapes) are
-            # exposed through the item attribute, already decoded by the reader.
-            $propertyName = $jsonReader.GetAttribute("item")
-            if ($null -eq $propertyName) { $propertyName = $jsonReader.LocalName }
-            if (-not $objectKeys[$parentDepth].Add($propertyName)) {
-              throw "duplicate JSON property"
-            }
-          }
-          if ($jsonReader.GetAttribute("type") -eq "object") {
-            $objectKeys[$jsonReader.Depth] = [System.Collections.Generic.HashSet[string]]::new(
-              [System.StringComparer]::OrdinalIgnoreCase
-            )
-          }
-        } elseif ($jsonReader.NodeType -eq [System.Xml.XmlNodeType]::EndElement) {
-          $objectKeys.Remove($jsonReader.Depth)
+    # ConvertFrom-Json overwrites duplicate keys. Tokenize complete JSON strings
+    # so key-like text in values is ignored; the parser below validates grammar.
+    $tokenPattern = '(?<text>"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*")(?<key>[ \t\r\n]*:)?' +
+      '|[{}\[\]:,]|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|true|false|null|[ \t\r\n]+'
+    $scopes = [System.Collections.Generic.Stack[string]]::new()
+    $objectKeys = @{}
+    $position = 0
+    foreach ($tokenMatch in [regex]::Matches($manifestText, $tokenPattern)) {
+      if ($tokenMatch.Index -ne $position) { throw "invalid JSON token" }
+      $position = $tokenMatch.Index + $tokenMatch.Length
+      $token = $tokenMatch.Value
+      if ($token -eq "{" -or $token -eq "[") {
+        $scopes.Push($token)
+        if ($token -eq "{") {
+          $objectKeys[$scopes.Count] = [System.Collections.Generic.HashSet[string]]::new(
+            [System.StringComparer]::OrdinalIgnoreCase
+          )
+        }
+      } elseif ($token -eq "}" -or $token -eq "]") {
+        if ($scopes.Count -eq 0) { throw "invalid JSON scope" }
+        $objectKeys.Remove($scopes.Count)
+        $opening = $scopes.Pop()
+        if (($token -eq "}" -and $opening -ne "{") -or
+            ($token -eq "]" -and $opening -ne "[")) { throw "invalid JSON scope" }
+      } elseif ($token -eq ":") {
+        throw "JSON property names must be quoted strings"
+      } elseif ($tokenMatch.Groups['key'].Success) {
+        if (-not $objectKeys.ContainsKey($scopes.Count)) { throw "invalid JSON property" }
+        # Prefix before decoding to keep date-shaped names as strings in PS7.
+        $stringToken = $tokenMatch.Groups['text'].Value
+        $decodedKey = ('["_' + $stringToken.Substring(1) + ']') | ConvertFrom-Json
+        if (-not $objectKeys[$scopes.Count].Add($decodedKey.Substring(1))) {
+          throw "duplicate JSON property"
         }
       }
-    } finally {
-      $jsonReader.Close()
+    }
+    if ($position -ne $manifestText.Length -or $scopes.Count -ne 0) {
+      throw "incomplete JSON token or scope"
     }
     $processManifest = $manifestText | ConvertFrom-Json
     if ($processManifest -isnot [System.Management.Automation.PSCustomObject] -or

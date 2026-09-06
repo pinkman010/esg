@@ -310,3 +310,85 @@ $json = $json.Substring(0, $json.Length - 1) + ',"metadata":[{"item":"} , \"back
 """,
     )
     assert result.startswith("RESTORE_RESULT=BACKUP_ARCHIVE_MISSING:"), result
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    (
+        '{"__type":"A","__type":"B"}',
+        r'{"__type":"A","\u005f_type":"B"}',
+        '{"__type":"A","__TYPE":"B"}',
+    ),
+)
+def test_restore_rejects_duplicate_type_metadata_keys(tmp_path, powershell, metadata):
+    result = _run_restore(
+        tmp_path,
+        powershell,
+        rf"""
+$json = $manifest | ConvertTo-Json -Depth 8 -Compress
+$json = $json.Substring(0, $json.Length - 1) + ',"metadata":{metadata}}}'
+[System.IO.File]::WriteAllText($manifestPath, $json)
+""",
+    )
+    assert result.startswith("RESTORE_RESULT=PROCESS_MANIFEST_INVALID:"), result
+
+
+@pytest.mark.parametrize("value", ("123", "false", "null", '"A"'))
+def test_restore_accepts_type_metadata_as_an_ordinary_json_key(tmp_path, powershell, value):
+    result = _run_restore(
+        tmp_path,
+        powershell,
+        rf"""
+$json = $manifest | ConvertTo-Json -Depth 8 -Compress
+$json = $json.Substring(0, $json.Length - 1) + ',"metadata":{{"__type":{value}}}}}'
+[System.IO.File]::WriteAllText($manifestPath, $json)
+""",
+    )
+    assert result.startswith("RESTORE_RESULT=BACKUP_ARCHIVE_MISSING:"), result
+
+
+@pytest.mark.parametrize("value", ("{}", "[]"))
+def test_restore_preserves_native_parser_handling_of_type_containers(tmp_path, powershell, value):
+    result = _run_restore(
+        tmp_path,
+        powershell,
+        rf"""
+$json = $manifest | ConvertTo-Json -Depth 8 -Compress
+$json = $json.Substring(0, $json.Length - 1) + ',"metadata":{{"__type":{value}}}}}'
+[System.IO.File]::WriteAllText($manifestPath, $json)
+""",
+    )
+    # Windows PowerShell's native ConvertFrom-Json rejects these value types.
+    expected = (
+        "PROCESS_MANIFEST_INVALID"
+        if Path(powershell).name.casefold() == "powershell.exe"
+        else "BACKUP_ARCHIVE_MISSING"
+    )
+    assert result.startswith(f"RESTORE_RESULT={expected}:"), result
+
+
+def test_restore_keeps_date_shaped_json_keys_as_distinct_strings(tmp_path, powershell):
+    result = _run_restore(
+        tmp_path,
+        powershell,
+        r"""
+$json = $manifest | ConvertTo-Json -Depth 8 -Compress
+$json = $json.Substring(0, $json.Length - 1) + ',"metadata":{"2020-01-01T00:00:00Z":1,"2019-12-31T19:00:00-05:00":2}}'
+[System.IO.File]::WriteAllText($manifestPath, $json)
+""",
+    )
+    assert result.startswith("RESTORE_RESULT=BACKUP_ARCHIVE_MISSING:"), result
+
+
+@pytest.mark.parametrize("key", ("true", "false", "null", "123"))
+def test_restore_rejects_unquoted_keys_that_look_like_json_values(tmp_path, powershell, key):
+    result = _run_restore(
+        tmp_path,
+        powershell,
+        rf"""
+$json = $manifest | ConvertTo-Json -Depth 8 -Compress
+$json = $json.Substring(0, $json.Length - 1) + ',"metadata":{{{key}:1,"{key}":2}}}}'
+[System.IO.File]::WriteAllText($manifestPath, $json)
+""",
+    )
+    assert result.startswith("RESTORE_RESULT=PROCESS_MANIFEST_INVALID:"), result
