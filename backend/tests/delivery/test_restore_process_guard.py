@@ -164,6 +164,37 @@ $manifest.backend.process_started_at_utc = $liveStart.AddMilliseconds(-500).ToSt
     assert result.startswith("RESTORE_RESULT=BACKUP_ARCHIVE_MISSING:"), result
 
 
+@pytest.mark.parametrize("default_codepage", (936, 1252))
+@pytest.mark.parametrize("service_state", ("stopped", "running"))
+def test_restore_reads_utf8_manifest_under_non_utf8_default_encoding(
+    tmp_path, powershell, default_codepage, service_state
+):
+    setup = ""
+    if service_state == "running":
+        setup = """
+$manifest.backend.pid = $livePid
+$manifest.backend.process_started_at_utc = $liveStart.ToString('o')
+"""
+    setup += rf"""
+Write-EsgJsonFile -Path $manifestPath -Value $manifest
+# Simulate the PS5 system code page only at the default file-decoding boundary.
+# Explicit encodings still go through the native reader; the guard stays real.
+function Get-Content {{
+  [CmdletBinding()]
+  param([string]$LiteralPath, [switch]$Raw, [string]$Encoding)
+  if ($LiteralPath -eq $manifestPath -and -not $PSBoundParameters.ContainsKey('Encoding')) {{
+    return [System.IO.File]::ReadAllText(
+      $LiteralPath, [System.Text.Encoding]::GetEncoding({default_codepage})
+    )
+  }}
+  return Microsoft.PowerShell.Management\Get-Content @PSBoundParameters
+}}
+"""
+    result = _run_restore(tmp_path / "中文交付", powershell, setup)
+    expected = "APPLICATION_STILL_RUNNING" if service_state == "running" else "BACKUP_ARCHIVE_MISSING"
+    assert result.startswith(f"RESTORE_RESULT={expected}:"), result
+
+
 @pytest.mark.parametrize(
     "change",
     (

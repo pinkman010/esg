@@ -24,7 +24,7 @@ if (Test-Path -LiteralPath $processManifestPath) {
     if (-not (Test-Path -LiteralPath $processManifestPath -PathType Leaf)) {
       throw "process manifest must be a file"
     }
-    $manifestText = Get-Content -LiteralPath $processManifestPath -Raw
+    $manifestText = Get-Content -LiteralPath $processManifestPath -Raw -Encoding UTF8
     if (-not $manifestText.TrimStart().StartsWith("{")) {
       throw "process manifest must be a JSON object"
     }
