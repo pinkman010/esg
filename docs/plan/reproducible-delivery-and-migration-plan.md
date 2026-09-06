@@ -1,10 +1,10 @@
 # ESG-Agent 1.5 可复现交付与迁移实施计划
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> 执行约定：后续按 executing-plans 技能逐项执行。本计划在 2026-09-06 校准；Task 1–10 的步骤框保留为原实施设计，不代表需要重做或本轮重新验证，当前事实以第 2.4 节为准。Task 11 尚未执行。
 
-**目标：** 将当前冻结的单报告 ESG 产品基线交付为可追溯、可安装、可迁移、可验证的 1.5 版本；先提供本机双击启动的 C# 轻量入口，最终仍由等价干净环境证明授权接收方能够恢复同一套产品行为。
+**目标：** 将当前冻结的单报告 ESG 产品基线交付为可追溯、可初始化、可迁移、可验证的 1.5 版本；保留本机双击启动的 C# 轻量入口，通过同机应用级隔离验收，验证已满足系统依赖的授权接收方能够从交付包恢复同一套产品行为。
 
-**执行状态：** 用户已授权连续执行 Task 1–10，并授权在验证通过后 fast-forward 合并与清理隔离 worktree/已合并分支；Task 11 等价干净环境验收继续延期。本轮不得创建 tag、发布 release 或 push。Task 10 完成后必须从同一提交重建候选 ZIP、旁路证明和 checksum，候选状态不得写成最终验收通过。
+**执行状态：** Task 1–10 已完成实施、合并和分支/worktree 收尾；Corepack 初始化与重复双击打开网页的后续修复已纳入 `main`。当前已形成本地启动里程碑和 1.5 ZIP 候选。Task 11 从延期事项校准为下一步待执行的本机隔离验收；本轮授权只校准计划，不执行验收、不创建 tag、发布 release 或 push。最终验收证明尚未生成，候选状态不得写成最终验收通过。
 
 **架构：** 采用两层交付。发布压缩包是接收方入口，包含源码、锁文件、配置模板、PowerShell 运维脚本、C# 轻量启动器、合法合成演示报告、文档和校验清单；Git 仓库、固定提交和 `v1.5` tag 构成审计底座。启动器只调用同一套 PowerShell 生命周期脚本并打开本机网页，Docker Compose 本阶段只管理固定版本的 PostgreSQL/pgvector，后端、前端和可选 OCR 工具继续在 Windows 本机运行。
 
@@ -33,17 +33,17 @@
 
 延期全栈 Docker 的依据：当前后端、前端均按 Windows 本机工具链验收；OCRmyPDF、Ghostscript、Tesseract 中文语言包、PDF 页面渲染、Windows 挂载路径和离线镜像会显著扩大交付面。只有出现跨平台部署、统一 OCR 容器或离线镜像的明确需求时，才重新立项评估。
 
-轻量启动器不承担依赖安装、Docker Desktop 安装或升级、数据库初始化、schema migration、自动更新和卸载。当前先完成本机一键启动验收；干净环境验收只调整执行时点，不从最终终止条件删除。若只完成本地启动器，阶段状态仍为“实施中”。
+轻量启动器不承担依赖安装、Docker Desktop 安装或升级、数据库初始化、schema migration、自动更新和卸载。本机一键启动里程碑已完成，阶段状态为“待交付验收”。Task 11 在当前已满足系统依赖的 Windows 上使用全新解压目录、项目依赖、配置、Compose project 和 volume，验证交付包独立恢复。可使用已安装的系统工具及校验一致的依赖下载缓存，并记录使用情况；不得复制已有 `.venv`、`node_modules`、`.env` 或应用数据。这属于应用层等价隔离，不证明全新 Windows 的系统依赖安装、无缓存下载或完全离线安装。
 
 ## 2. 基线、版本与支持范围
 
 ### 2.1 源码基线
 
 - 本计划最初审计起点为 commit `77c8f61a10a734c2994ffda3997b81f51292cc10`；Docker 恢复记录完成后，本轮实施起点更新为 commit `7f788e5010e04b12cb3c2a19ecd990d95399a8b8`。
-- `main`、`origin/main` 和 `origin/HEAD` 在本轮实施开始时均指向 `7f788e5010e04b12cb3c2a19ecd990d95399a8b8`。
+- `main`、`origin/main` 和 `origin/HEAD` 在最初实施开始时均指向 `7f788e5010e04b12cb3c2a19ecd990d95399a8b8`；2026-09-06 校准前，本地 `HEAD` 及这三个引用均指向 `5caa7ab7e8f26c696702489e0e3445974bde4462`。远端引用为本地已有记录，本次未 fetch 或 push。
 - 工作区审计时只有未跟踪文件 `首页.png`；该文件不得修改、删除、加入索引或进入归档。
 - 最终交付 commit 将由归档工具在构建时读取 `git rev-parse HEAD` 并写入版本清单，不在计划中预填尚未产生的提交号。
-- 现有 `v1.3.1` tag 保留为历史记录，不移动、不覆盖、不删除。
+- 最近正式发布 tag 仍为 `v1.3.1`；`v1.5` 尚不存在。历史 tag 不移动、不覆盖、不删除。
 - 完整验收通过并获得用户单独批准后，才允许创建 `v1.5` tag；本计划实施过程不自动创建 tag、release 或 push。
 
 ### 2.2 版本策略
@@ -55,9 +55,9 @@
 
 ### 2.3 已验证工具链与接收方目标
 
-以下本机版本来自只读核验。Docker 行同时区分 2026-09-03 故障恢复后的实测环境和接收方目标环境，不能把建议版本写成已经完成的本机验证：
+以下版本以 `delivery/toolchain-lock.json` 为依据。Python、uv、Node、Corepack、pnpm、Windows PowerShell 和 Docker 三项版本已于 2026-09-06 再次只读核验；其他项为既有验收记录，Task 11 再记录实测值。Docker 的 `recovery_source` 保留 2026-09-03 的恢复来源，`current_validation` 保存升级后的本机版本，不覆盖历史事实。
 
-| 能力 | 本机恢复验证版本 | 1.5 交付口径 |
+| 能力 | 已记录或本轮核验版本 | 1.5 交付口径 |
 | --- | --- | --- |
 | Windows | Windows 11 x64，10.0.26200 | 1.5 首个正式支持环境；Windows 10 暂不承诺 |
 | Windows PowerShell | 5.1.26100.9168 | 启动器与接收方脚本最低运行环境；随当前 Windows 提供 |
@@ -67,11 +67,11 @@
 | Python | 3.11.14 | 项目只支持 Python 3.11 |
 | uv | 0.9.28 | 使用 `backend/uv.lock` 冻结 Python 依赖 |
 | Node.js | 24.15.0 | 使用 `.node-version` 固定 |
-| Corepack | 0.34.6 | 激活固定 pnpm |
+| Corepack | 0.34.6 | 以 `corepack pnpm` 提供固定版本入口，不要求全局 `pnpm.cmd` |
 | pnpm | 11.19.0 | 使用 `frontend/pnpm-lock.yaml` 冻结前端依赖 |
-| Docker Desktop | 4.80.0 | 恢复来源环境；接收方建议使用 4.89.0 或更高稳定版 |
-| Docker Engine | 29.6.1 | 记录 Desktop 4.80.0 当前实际组件；接收方记录其 Desktop 实际捆绑版本 |
-| Docker Compose | 5.1.4 | 恢复来源环境；Desktop 4.89.0 官方捆绑 Compose 5.5.0 |
+| Docker Desktop | 当前 4.89.0；历史恢复来源 4.80.0 | 严格交付门禁最低 4.89.0 |
+| Docker Engine | 当前 29.7.2；历史恢复来源 29.6.1 | 记录接收环境实际捆绑版本 |
+| Docker Compose | 当前 5.5.0；历史恢复来源 5.1.4 | 当前与 `delivery_target.compose_bundled` 一致 |
 | PostgreSQL | 16.14 | 通过固定 pgvector 镜像提供 |
 | pgvector | 0.8.4 | migration `0012_chunk_embeddings` 所需扩展 |
 | OCRmyPDF | 17.8.0 | 可选，默认关闭 |
@@ -79,10 +79,10 @@
 | Tesseract | 5.5.0.20241111 | 可选，默认关闭；语言包为 `chi_sim`、`eng`、`osd` |
 | Poppler `pdftoppm` | 26.02.0 | 辅助检查工具，不属于默认解析链路 |
 | LibreOffice | 26.2.1.2 | 辅助文档检查工具，不属于服务启动依赖 |
-| Chrome | 151.0.7922.170 | 已验证浏览器版本 |
+| Chrome | 视觉验收 151.0.7922.170；工具链记录的后续可执行文件 152.0.7977.76 | Task 11 记录实际使用版本，可执行文件版本不代替浏览器验收 |
 | Edge | 146.0.3856.109 | 已验证浏览器版本 |
 
-PostgreSQL 镜像先固定为审计机器已验证的 `pgvector/pgvector:pg16@sha256:ad2e18408bf447f62092a8a5259e7df10505c5a0360bd1a1853ac8b8b0763da2`。实施时必须在干净环境重新拉取并核对 PostgreSQL 16.14 与 pgvector 0.8.4；平台摘要不匹配时停止发布，不改回浮动 tag。
+PostgreSQL 镜像固定为已验证的 `pgvector/pgvector:pg16@sha256:ad2e18408bf447f62092a8a5259e7df10505c5a0360bd1a1853ac8b8b0763da2`。Task 11 可以使用本机摘要一致的镜像缓存，缺失时按固定 digest 拉取；必须在新容器中核对 PostgreSQL 16.14 与 pgvector 0.8.4，并记录缓存命中或下载事实。平台摘要不匹配时停止，不改回浮动 tag。
 
 .NET Framework preflight 按 [Microsoft 的 Release key 判断规则](https://learn.microsoft.com/dotnet/framework/migration-guide/how-to-determine-which-versions-are-installed) 使用 `Release >= 533320` 接受 4.8.1 或更高适用版本，不把当前 Windows 的 `533509` 错写为所有接收方必须完全相同的值。
 
@@ -95,6 +95,18 @@ Docker Desktop 升级不纳入自动化脚本。对保有业务数据的开发�
 浏览器采用“已验证版本或更高稳定版”的支持口径。每次验收记录实际浏览器完整版本，不把浏览器安装包放入发布归档。
 
 所有交付脚本必须同时通过 Windows PowerShell 5.1 和维护者 PowerShell 7 语法及行为测试，不使用 `ForEach-Object -Parallel`、空值合并运算符、三元运算符、`ConvertFrom-Json -AsHashtable` 等 5.1 不支持的语法或参数。启动器固定调用 Windows 目录中的系统 `powershell.exe`，不依赖 Codex 进程注入的 PATH。
+
+### 2.4 2026-09-06 校准记录与执行入口
+
+- 当前源码候选为 `5caa7ab7e8f26c696702489e0e3445974bde4462`，含 `8c4ad41` 的 Corepack/半初始化恢复修复和 `5caa7ab` 的重复双击修复；公开版本 `1.5`，包和 OpenAPI 版本 `1.5.0`。
+- 校准前 `tmp/release/esg-agent-1.5-windows-x64.zip` 的实测 SHA-256 与配套 `esg-agent-1.5-SHA256SUMS.txt` 一致。它属于上述旧 commit 的候选，尚未包含本次计划修改；后续实现和验收记录提交后，从新的固定 commit 重建，不沿用旧 checksum 代表新包。
+- 既有本机记录：无全局 pnpm 的初始化、空 demo 库升级到 `0012_chunk_embeddings`、严格 preflight、EXE 启动/停止和连续双击已验证。连续双击每次打开网页，前后端 PID 不增加。最近交付测试记录为 20 项通过；这些是历史证据，本轮校准没有重跑门禁。
+- 既有完整后端测试曾因随机数据库密码及本机 demo 配置受到干扰，后续分环境补跑；该记录不能当作 Task 11 一次配置正确的完整通过。最终门禁必须显式设置隔离测试库和 migration 临时库，并排除应用配置污染。
+- 本轮 08:11（UTC+08:00）只读检查：5432、8000、3000 均有监听；15432、18000、13000 均无监听且不在 IPv4/IPv6 TCP 排除范围内。Task 11 优先显式使用后三个端口，并在执行前重新检查。2026-09-03 的 8000 排除范围仅作为历史故障记录。
+- 当前 demo Compose project 为 `esg-agent-demo-d220bf2d`；原 `esg-agent-postgres-1` 容器处于停止状态。这两个既有环境均不作为 Task 11 的验收目标，不为腾端口停止现有应用。
+- `scripts/delivery/Invoke-CleanAcceptance.ps1`、`docs/product/v1.5-reproducible-delivery-acceptance.md` 和最终 `esg-agent-1.5-attestation.json` 均待 Task 11 形成；本轮不把它们写成已存在或已通过。
+- 启动脚本使用按目录哈希命名的系统 mutex；持久化进程身份位于 `backend/data/runtime/delivery/processes.json`。恢复脚本仍读取旧 `tmp/run/*.pid`，且恢复库与 runtime 回接 demo 启动入口尚待联调；按 Task 11 的限定修复范围处理。
+- 本轮只修改本计划。下一执行入口为第 16 节 Task 11；无需重做 Task 1–10、重新设计启动器或增加安装程序。
 
 ## 3. 数据、密钥与运行边界
 
@@ -230,7 +242,7 @@ enable_ocr=false
 | 组件 | 单一职责 | 允许依赖 |
 | --- | --- | --- |
 | `ESG-Agent.exe` | 校验固定参数、显示进度、调用脚本、呈现结果 | `.NET Framework 4.8.1`、Windows PowerShell 5.1、相对目录中的交付脚本 |
-| `Start-EsgAgent.ps1` | 幂等启动 PostgreSQL、后端、前端，完成 health 并可打开浏览器 | 已初始化配置、Docker、uv、pnpm |
+| `Start-EsgAgent.ps1` | 幂等启动 PostgreSQL、后端、前端，完成 health 并可打开浏览器 | 已初始化配置、Docker、uv、Corepack 管理的 pnpm |
 | `Stop-EsgAgent.ps1` | 核对 PID 身份后停止当前目录的应用进程 | 当前目录的进程清单 |
 | `Test-EsgAgent.ps1` | 只读输出数据库、后端、前端和默认关闭项状态 | 当前目录配置和服务 |
 | `Build-Launcher.ps1` | 核验编译器、在临时目录编译、验证后更新二进制与 manifest | 维护者本机编译器；接收方不需要执行 |
@@ -243,7 +255,7 @@ enable_ocr=false
 | --- | --- | --- | --- |
 | 双击 | 无 | `Start-EsgAgent.ps1 -OpenBrowser` | health 通过后打开 `${FRONTEND_URL}` |
 | 只启动 | `--no-browser` | `Start-EsgAgent.ps1` | 服务健康，浏览器不打开 |
-| 查看状态 | `--status` | `Test-EsgAgent.ps1` | 显示结构化状态摘要，不修改服务 |
+| 查看状态 | `--status` | `Test-EsgAgent.ps1` | 返回健康退出码，不修改服务；结构化结果由脚本或非交互调用采集 |
 | 停止应用 | `--stop` | `Stop-EsgAgent.ps1` | 只停止当前目录记录的前后端进程，默认保留 PostgreSQL |
 
 无参数以外只允许单独使用 `--no-browser`、`--status` 或 `--stop`。未知参数、重复动作或动作组合返回退出码 `64` 和 `INVALID_ARGUMENTS`，不启动 PowerShell。C# 端固定调用：
@@ -267,11 +279,13 @@ powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File 
   → 启动中：等待同一目录的既有启动完成
   → 未启动：启动已有 PostgreSQL volume、后端和前端
   → 等待综合 health
-  → 成功：打开一次浏览器并退出启动器
+  → 成功：为本次双击打开一次浏览器并退出启动器
   → 失败：显示稳定错误码与相对日志位置
 ```
 
-`Start-EsgAgent.ps1` 使用当前交付目录专属锁，锁中记录 PID、进程启动时间和根目录哈希。发现同目录正在启动时不创建第二组进程，而是在统一超时内轮询 health；发现陈旧锁时先验证 PID 已不存在，再以原子方式替换。启动 PostgreSQL 只允许对已初始化且可见的目标 volume 执行 `docker compose up -d postgres`；volume 缺失时返回 `DOCKER_VOLUME_MISSING`，不能静默创建同名空 volume。
+`Start-EsgAgent.ps1` 使用按根目录哈希命名的 Windows mutex 串行化同目录启动请求；获得锁后先检查 health，健康时复用服务。PID、进程启动时间和根目录哈希另存于 `backend/data/runtime/delivery/processes.json`，不描述为锁文件内容。启动 PostgreSQL 只允许对已初始化且可见的目标 volume 执行 `docker compose up -d postgres`；volume 缺失时返回 `DOCKER_VOLUME_MISSING`，不能静默创建同名空 volume。
+
+每次无参数双击在 health 通过后都调用一次浏览器打开动作；`browser_opened` 仅保留为历史状态，不能作为跨次点击的抑制条件。连续双击应逐次打开网页且不增加前后端 PID；`--no-browser` 始终不打开网页。重启电脑后的前提是 Docker Desktop 已启动并可用，EXE 不自动启动 Docker Desktop；实际重启后验收需单独记录，不能用同一会话内启停代替。
 
 启动器成功后自行退出，后端和前端由生命周期脚本管理。浏览器地址只读取健康检查确认过的 `FRONTEND_URL`，协议限定为 `http`，主机限定为 `127.0.0.1` 或 `localhost`，禁止打开配置提供的外部 URL。
 
@@ -290,7 +304,7 @@ powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File 
 | `13` | `LAUNCHER_PROCESS_FAILED` | 无法创建或等待脚本进程 |
 | `64` | `INVALID_ARGUMENTS` | 参数不在固定白名单 |
 
-脚本已有的稳定错误码通过 stdout/stderr 摘要返回；启动器只展示最后一个已脱敏错误码。详细诊断继续由 PowerShell 脚本写入相对日志目录。
+脚本已有的稳定错误码通过 stdout/stderr 摘要返回；当前启动器失败对话框展示脱敏 stderr 的首个非空行，stderr 为空时使用 `LAUNCHER_PROCESS_FAILED`。成功时关闭窗口，不另显示成功摘要；`--status` 的结构化输出应通过脚本或非交互模式采集。
 
 ### 5.6 构建、二进制审计与归档
 
@@ -316,7 +330,7 @@ C# 源码固定程序集版本 `1.5.0.0`、文件版本 `1.5.0.0` 和产品版�
 
 启动器里程碑只在当前已初始化本机验证以下事实：
 
-- 双击或无参数启动时，健康服务直接打开一次网页；停止服务时完成幂等启动后再打开网页。
+- 每次双击或无参数启动时，健康服务为本次点击打开一次网页；服务未启动时完成幂等启动后再打开网页。连续点击验证前后端 PID 不增加。
 - 并发启动不产生第二组后端或前端进程。
 - `--status` 不改变进程、数据库、volume 或配置。
 - `--stop` 只停止当前目录记录的前后端，默认保留 PostgreSQL 和全部数据。
@@ -351,7 +365,7 @@ def test_toolchain_lock_matches_supported_delivery_baseline():
         "recovery_source": "5.1.26100.9168",
         "recipient_minimum": "5.1",
     }
-    assert toolchain["powershell_7"]["version"] == "7.6.4"
+    assert toolchain["powershell_7"]["version"] == "7.6.5"
     assert toolchain["powershell_7"]["recipient_required"] is False
     assert toolchain["dotnet_framework"] == {
         "recovery_release": 533509,
@@ -369,6 +383,11 @@ def test_toolchain_lock_matches_supported_delivery_baseline():
         "desktop": "4.80.0",
         "engine": "29.6.1",
         "compose": "5.1.4",
+    }
+    assert toolchain["docker"]["current_validation"] == {
+        "desktop": "4.89.0",
+        "engine": "29.7.2",
+        "compose": "5.5.0",
     }
     assert toolchain["docker"]["delivery_target"] == {
         "desktop_minimum": "4.89.0",
@@ -493,7 +512,7 @@ uv run --no-sync pytest tests/delivery/test_delivery_contracts.py -q
 
 demo 模板固定 `APP_ENV=demo`、`OCR_ENABLED=false`、`EMBEDDING_ENABLED=false`，运行目录只能位于 `backend/data/runtime/demo/`。
 
-`frontend/.env.example` 保留 `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`。初始化脚本必须在 `pnpm build` 前按实际 `BACKEND_PORT` 设置该值；当 Windows 排除 8000 时，操作员把本地 `BACKEND_PORT` 改为 8200，前端构建和 health 检查同步使用 8200，不修改受版本控制的默认模板。
+`frontend/.env.example` 保留 `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`。初始化脚本必须在 `corepack pnpm build` 前按实际 `BACKEND_PORT` 设置该值。其他端口先核对监听和 Windows 排除范围；Task 11 使用第 2.4 节记录的独立候选端口，前端构建和 health 同步使用新配置，不修改受版本控制的默认模板。
 
 - [ ] **Step 4：收敛 Compose**
 
@@ -677,11 +696,13 @@ SHA256SUMS.txt
 - [ ] **Step 5：解析并 dry-run 验证所有 PowerShell 脚本**
 
 ```powershell
-$errors = $null
-Get-ChildItem scripts/delivery/*.ps1 | ForEach-Object {
-  [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errors) | Out-Null
+$parseErrors = @()
+Get-ChildItem -LiteralPath scripts/delivery -Filter *.ps1 | ForEach-Object {
+  $fileErrors = $null
+  [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$fileErrors) | Out-Null
+  if ($fileErrors) { $parseErrors += @($fileErrors) }
 }
-if ($errors.Count -gt 0) { $errors; exit 1 }
+if ($parseErrors.Count -gt 0) { $parseErrors; exit 1 }
 ```
 
 预期：没有 PowerShell 语法错误。
@@ -721,8 +742,8 @@ git commit -m "feat: add database migration and recovery tooling"
 
 - 所有脚本从 `$PSScriptRoot` 推导项目根目录，不依赖调用者当前目录。
 - 所有脚本同时兼容 Windows PowerShell 5.1 与 PowerShell 7，且启动器不依赖 PATH 中的 `pwsh`。
-- 启动脚本不包含 `--reload`，前端使用 `pnpm start`。
-- 安装使用 `uv sync --frozen` 和 `pnpm install --frozen-lockfile`。
+- 启动脚本不包含 `--reload`，前端使用 `corepack pnpm start`。
+- 安装使用 `uv sync --frozen` 和 `corepack pnpm install --frozen-lockfile`，不要求全局 `pnpm.cmd`。
 - `Start-Process` 使用 `-WindowStyle Hidden`、`-PassThru` 和日志重定向。
 - 停止脚本只读取当前目录的 PID 清单，不按进程名批量终止。
 - preflight 和 health 输出不包含完整 `DATABASE_URL` 或任何 key。
@@ -735,6 +756,8 @@ git commit -m "feat: add database migration and recovery tooling"
 - [ ] **Step 2：实现只读 preflight**
 
 `Test-Preflight.ps1` 核对必需工具的完整版本、Windows PowerShell 5.1、Docker daemon、Compose 配置、volume 可见性、锁文件、migration head 和配置安全状态。PowerShell 7 只记录为可选维护者工具，缺少时不阻断启动器或接收方运行。普通模式在 Docker Desktop 4.80.0 上返回 `DOCKER_DESKTOP_BELOW_RECOMMENDED` 警告；最终 `-StrictDelivery` 模式要求 Docker Desktop 至少为 4.89.0，并记录实际 Engine 和 Compose 版本。缺少 OCRmyPDF、Ghostscript、Tesseract 或语言包时只给出 `OPTIONAL_MISSING`，前提是 `OCR_ENABLED=false`；OCR 被打开时缺少任一项必须失败。
+
+pnpm 版本通过 `corepack pnpm --version` 核对，探测期间临时设置 `COREPACK_ENABLE_NETWORK=0` 并在结束后还原；禁止把 preflight 变成依赖下载入口。未初始化布局可返回 `INITIALIZATION_REQUIRED:*`；已有配置但缓存不可用时返回 `COREPACK_PNPM_UNAVAILABLE`。`.env` 已生成而 volume 尚未创建时返回结构化 `DOCKER_VOLUME_MISSING`，不能由 Windows PowerShell 5.1 的 native stderr 提前终止。
 
 端口检查读取 `POSTGRES_PORT`、`BACKEND_PORT` 和 `FRONTEND_PORT`：先用 `Get-NetTCPConnection` 判断监听占用，再解析 `netsh interface ipv4/ipv6 show excludedportrange protocol=tcp`。存在监听进程时返回 `PORT_IN_USE`；没有监听但端口落入排除范围时返回 `PORT_EXCLUDED`。脚本不删除排除规则、不自动杀进程、不静默选择新端口，只提示操作员在本地 `.env` 指定可用端口。
 
@@ -750,8 +773,8 @@ preflight 结果写入 `backend/data/runtime/logs/preflight.json`，只包含版
 2. 使用加密随机十六进制字符串生成本地 PostgreSQL 密码，不在终端回显。
 3. 根据密码、端口和数据库名生成进程环境中的 `DATABASE_URL`。
 4. 执行 `uv sync --frozen`。
-5. 通过 Corepack 激活 pnpm 11.19.0。
-6. 根据 `BACKEND_PORT` 设置进程级 `NEXT_PUBLIC_API_BASE_URL`，再执行 `pnpm install --frozen-lockfile`、`pnpm build`。
+5. 通过 `corepack prepare pnpm@11.19.0 --activate` 准备固定版本；后续仍通过 Corepack 调用，不假定全局 shim 已生成。
+6. 根据 `BACKEND_PORT` 设置进程级 `NEXT_PUBLIC_API_BASE_URL`，再执行 `corepack pnpm install --frozen-lockfile`、`corepack pnpm build`。
 7. 首次安装调用 `Initialize-Database.ps1 -Environment demo -VolumeMode new`；迁移已有数据必须由操作员显式改为 `-VolumeMode existing`。
 
 存在 `.env` 时默认拒绝覆盖；只有 `-UseExistingConfig` 才复用，只有 `-RegenerateLocalConfig` 且用户明确执行时才重建。
@@ -769,10 +792,10 @@ uv run --frozen --no-sync uvicorn src.main:app --host 127.0.0.1 --port $backendP
 
 ```powershell
 $frontendPort = [int]$config.FRONTEND_PORT
-pnpm start --hostname 127.0.0.1 --port $frontendPort
+corepack pnpm start --hostname 127.0.0.1 --port $frontendPort
 ```
 
-启动前必须通过 preflight、数据库 head 检查和端口检查。若综合 health 已通过，脚本不创建进程；指定 `-OpenBrowser` 时只打开一次已确认的本机前端 URL。若服务尚未启动，脚本先确认预期 PostgreSQL volume 存在，再执行 `docker compose up -d postgres` 并等待 healthy；不得因 volume 缺失而创建同名空库。
+启动前必须通过 preflight、数据库 head 检查和端口检查。若综合 health 已通过，脚本不创建进程；指定 `-OpenBrowser` 时为本次调用打开一次已确认的本机前端 URL，不因既有 `browser_opened=true` 跳过。若服务尚未启动，脚本先确认预期 PostgreSQL volume 存在，再执行 `docker compose up -d postgres` 并等待 healthy；不得因 volume 缺失而创建同名空库。
 
 启动脚本使用当前根目录哈希对应的独占锁；同目录第二次启动等待既有启动完成，其他 checkout 使用独立锁。脚本将 `NEXT_PUBLIC_API_BASE_URL` 与已构建前端使用的 `BACKEND_PORT` 比较，不一致时返回 `FRONTEND_API_BASE_MISMATCH` 并停止。进程 PID、启动时间、工作目录、实际端口、根目录哈希和日志文件写入 `backend/data/runtime/delivery/processes.json`。stdout/stderr 分开保存在 `backend/data/runtime/logs/`。
 
@@ -846,10 +869,12 @@ def test_launcher_allows_only_fixed_actions():
     }
 
 def test_launcher_manifest_matches_tracked_inputs_and_binary():
-    assert sha256(source) == manifest["source_sha256"]
-    assert sha256(app_manifest) == manifest["app_manifest_sha256"]
+    assert sha256(canonical_utf8_lf(source)) == manifest["source_sha256"]
+    assert sha256(canonical_utf8_lf(app_manifest)) == manifest["app_manifest_sha256"]
     assert sha256(executable) == manifest["artifact"]["sha256"]
 ```
+
+上述文本输入使用与现有构建器一致的 UTF-8、LF 规范化后校验；EXE 按原始字节校验。不得把 Git checkout 的 CRLF 差异误判为启动器源码变化。
 
 测试还要把候选 EXE 复制到临时根目录，写入只记录参数并返回固定退出码的假 `scripts/delivery/*.ps1`，设置 `ESG_AGENT_LAUNCHER_NONINTERACTIVE=1` 后分别执行四种合法动作和非法参数。断言启动器只调用预期相对脚本、保留脚本退出码、非法参数不创建 PowerShell 进程、输出不含临时根目录外路径或环境变量秘密值。
 
@@ -886,7 +911,7 @@ cd ..
 ./ESG-Agent.exe --status
 ```
 
-预期：构建与 manifest 核验通过；假脚本测试证明四种动作映射和失败语义；`--status` 只读返回当前本机服务状态。随后人工双击根目录 `ESG-Agent.exe`：若服务已健康，只打开一次网页；若服务未启动，在不创建新 volume、不迁移数据库的前提下启动并通过 health 后打开网页。验收前后记录进程清单、volume 身份、数据库 revision 和外部能力关闭状态；已有服务不为测试而强制停止。
+预期：构建与 manifest 核验通过；假脚本测试证明四种动作映射和失败语义；`--status` 只读完成当前本机服务状态检查。随后人工连续双击根目录 `ESG-Agent.exe`：若服务已健康，每次都打开一次网页且 PID 不增加；若服务未启动，在不创建新 volume、不迁移数据库的前提下启动并通过 health 后打开网页。验收前后记录进程清单、volume 身份、数据库 revision 和外部能力关闭状态；已有服务不为测试而强制停止。
 
 - [ ] **Step 4：提交启动器批次**
 
@@ -1197,7 +1222,7 @@ cd backend
 uv lock
 uv lock --check
 cd ../frontend
-pnpm install --frozen-lockfile
+corepack pnpm install --frozen-lockfile
 ```
 
 不得借版本同步升级任何依赖。执行后检查 `backend/uv.lock` 和 `frontend/pnpm-lock.yaml`；除项目自身版本记录外，依赖名称、解析版本和 integrity 不得变化。
@@ -1211,8 +1236,8 @@ cd backend
 uv run --no-sync pytest tests/delivery/test_delivery_contracts.py tests/test_health.py tests/api/test_openapi_contract.py -q
 uv run --no-sync ruff check src/main.py tests/delivery/test_delivery_contracts.py
 cd ../frontend
-pnpm typecheck
-pnpm build
+corepack pnpm typecheck
+corepack pnpm build
 ```
 
 预期：backend、frontend、OpenAPI、release policy 和 launcher manifest 的内部版本均为 `1.5.0`；公开版本均为 `1.5`，启动器四段式程序集版本为 `1.5.0.0`。
@@ -1226,50 +1251,72 @@ git commit -m "chore: prepare 1.5 delivery metadata"
 
 - [ ] **Step 6：从 Task 10 最终提交重建候选交付包**
 
-重新运行 Task 8 的归档构建与双次确定性校验，生成 `tmp/release/esg-agent-1.5-windows-x64.zip`、旁路证明和 `SHA256SUMS.txt`。校验 ZIP 内部 manifest、根目录 `ESG-Agent.exe`、launcher manifest、版本和当前 commit 一致，并将产物复制到主工作区被忽略的 `tmp/release/` 后再清理 worktree。
+重新运行 Task 8 的归档构建与双次确定性校验，生成 `tmp/release/esg-agent-1.5-windows-x64.zip` 和 `esg-agent-1.5-SHA256SUMS.txt`。校验 ZIP 内部 manifest、根目录 `ESG-Agent.exe`、launcher manifest、版本和当前 commit 一致。当前构建器仅输出 ZIP 与其 checksum；包含验收结果的旁路证明由 Task 11 生成，不能把它列为 Task 10 已交付文件。合并与 worktree 清理已完成，后续不重复执行。
 
-该候选包只证明 Task 1–10 的源码、启动器、文档和归档契约一致。由于 Task 11 尚未执行，文档与旁路证明必须明确标记“未完成等价干净环境验收”，不得创建 `v1.5` tag、托管平台 release 或形成正式发布结论。
+该候选包只证明 Task 1–10 的源码、启动器、文档和归档契约一致。由于 Task 11 尚未执行，文档必须明确标记“未完成等价干净环境验收”，不得创建 `v1.5` tag、托管平台 release 或形成正式发布结论。
 
-## 16. Task 11：执行最终归档与等价干净环境验收
+## 16. Task 11：执行最终归档与同机应用级隔离验收
+
+**状态：待执行。** 本任务复用本机已验证的系统工具和依赖下载缓存，从 ZIP 在空项目目录、新 PostgreSQL 实例和新 volume 中重建应用。该范围不包含新 Windows 安装、无缓存安装、完全离线安装或 `setup.exe`；不得将验收结果外推到这些场景。预计耗时记录为本次实际安装、构建与测试时间，不承诺干净机器安装时长。
 
 **文件：**
 
 - 新建：`scripts/delivery/Invoke-CleanAcceptance.ps1`
 - 新建：`docs/product/v1.5-reproducible-delivery-acceptance.md`
 - 修改：`docs/delivery/CLEAN-ACCEPTANCE.md`
+- 修改：`backend/tests/delivery/test_delivery_contracts.py`
+- 最小修正：`scripts/delivery/Restore-EsgAgentBackup.ps1` 的应用运行状态检查及对应测试，与当前进程清单对齐。
+- 按需修正：`backend/tests/` 中受本机配置污染的环境加载夹具；只隔离测试上下文，不改生产默认值。
+- 按验收事实同步：`README.md`、`docs/DEVELOPMENT.md`、本计划；仅发现资产边界说明不一致时更新 `docs/ASSETS.md`。
+
+本轮校准只修改本计划。以上文件属于后续 Task 11 实施范围；不预先把待补脚本、恢复接回逻辑或测试结果写成已有能力。若需要放宽 demo 安全校验、改动产品语义或改造安装体系，先停止并请求批准。
 
 - [ ] **Step 1：实现隔离验收编排**
 
-脚本只允许在 `tmp/clean-acceptance/` 下创建目录，使用独立 Compose project、独立 volume、唯一数据库名和可配置端口。运行前解析并核对目标绝对路径确实位于该目录；不得删除工作区根目录、用户目录或现有 Compose volume。
+隔离工作目录只允许创建在 `tmp/clean-acceptance/<run-id>/` 下，分别容纳首次恢复目标与备份恢复目标。每个目标使用独立 Compose project、独立 volume、独立配置和进程清单。运行前解析并核对目标绝对路径确实位于该目录；不得删除工作区根目录、用户目录或现有 Compose volume。旁路证明最终输出到 `tmp/release/`。
 
-验收输入只能是刚生成的 ZIP 和 SHA 文件，不能复用当前工作区的 `.venv`、`node_modules`、`.env`、数据库或 runtime。
+验收应用输入只能是刚生成的 ZIP 和 SHA 文件，不能复制当前工作区的 `.venv`、`node_modules`、`.next`、`.env`、数据库或 runtime。允许复用 uv、Corepack、pnpm 下载缓存和已缓存且 digest 匹配的 PostgreSQL 镜像；允许联网补齐锁定依赖，必须记录是否命中缓存、联网情况及安装耗时。
 
-脚本参数必须显式支持 `-PostgresPort`、`-BackendPort` 和 `-FrontendPort`。默认分别为 5432、8000 和 3000；任一端口被占用或排除时停止，由操作员选择新端口后重新执行。2026-09-03 当前 Windows 的 8000 位于排除范围，等价隔离验收命令应显式传入 `-BackendPort 8200`，并在旁路证明中记录实际端口。最终交付验收调用 `Test-Preflight.ps1 -StrictDelivery`，Docker Desktop 低于 4.89.0 时不能形成 1.5 支持结论。
+脚本参数必须显式支持 `-PostgresPort`、`-BackendPort` 和 `-FrontendPort`，不改变产品默认端口。本次首次恢复使用候选值 15432、18000、13000；恢复目标另选空闲端口并记录。端口监听和 Windows TCP 排除范围须在每次执行前重新核对，冲突时停止，不终止占用端口的现有进程。2026-09-03 的 8000 排除范围及 8200 规避方案仅为历史记录，不继续当作当前事实。
 
-当前 4.80.0 环境恢复成功、服务健康和数据完整只作为恢复来源证据，不能替代最终干净环境验收。最终验收应优先在另一台干净机器或独立验收环境执行；若必须升级当前开发机，先完成前述备份与单独审批，再运行 `-StrictDelivery`。
+配置必须从 ZIP 的 `.env.example` 新建，通过现有 `Set-EsgLocalEnvValue`、`New-EsgRandomSecret` 等公共函数写入独立 Compose 身份、随机数据库密码、实际端口、demo 路径和空模型密钥，再调用 `Initialize-Environment.ps1 -Environment demo -VolumeMode new -UseExistingConfig`。当前初始化脚本没有端口参数，不能仅设置父进程端口变量后假定模板默认值会被覆盖。前端 API 地址和 CORS 必须与实际端口一起生成；密码和完整连接串不进入证明或日志。
+
+demo 数据库在各自独立 PostgreSQL 实例中仍名为 `esg_agent_demo`，保留现有 demo 安全校验；唯一性由 Compose project、volume、端口和实例身份保证。测试数据库单独创建，迁移往返数据库使用 `esg_agent_migration_test_` 前缀，均不得连接现有工作库或 demo 业务库。
+
+本机 Docker Desktop 已核验为 4.89.0，Task 11 不再安排升级或系统重装。初始化前由编排器只读核对系统工具、Docker daemon 和候选端口，并记录项目“待初始化”；不直接用未配置目标的默认端口运行完整 preflight，以免误报既有服务冲突，也不忽略完整 preflight 的失败退出码。初始化完成且应用尚未启动时，必须通过 `Test-Preflight.ps1 -StrictDelivery`。两个隔离目标的容器、镜像 digest、volume 和实际版本均须记录。现有 5432/8000/3000 服务及原数据卷保持不动。
+
+备份恢复必须补齐“恢复成功后接回应用”的完整步骤：当前恢复脚本只生成新库与 `runtime/restores/<TargetDatabase>`，不会自动切换配置、部署 demo 运行文件或重建前端。在第二个空目标中先以 `POSTGRES_DB=postgres` 启动独立 PostgreSQL，仅确认目标 `esg_agent_demo` 尚不存在，再恢复到该库；禁止先初始化 demo 库后删除它规避目标已存在检查。验证运行文件校验值后，将恢复文件部署到该目标尚不存在的 demo 运行目录，生成匹配目标根目录和端口的配置与构建清单，再通过 EXE 启动验证。不修改现有环境，也不放宽固定 demo 库名约束。
+
+同时将恢复脚本的旧 `tmp/run/*.pid` 守卫对齐到当前 `backend/data/runtime/delivery/processes.json`，按根目录、PID 和进程启动时间识别本目标服务；守卫不得停止其他目录服务或把 PID 复用误判为本应用。此项先补失败测试，再做最小修正。
 
 - [ ] **Step 2：增加脚本契约并验证语法**
 
-`test_delivery_contracts.py` 增加以下断言：隔离根目录固定为项目 `tmp/clean-acceptance/`、Compose project/端口/数据库名必须唯一、清理目标必须先通过 `IsPathWithin`、脚本不得使用 `docker compose down -v` 或宽泛递归删除。验收编排必须先核对 launcher manifest 与根目录 EXE，再通过 `ESG-Agent.exe --no-browser` 启动、通过 `--status` 核对、通过 `--stop` 停止；任一动作失败时保存退出码和脱敏日志。
+`test_delivery_contracts.py` 增加以下断言：隔离根目录固定为项目 `tmp/clean-acceptance/`、Compose project/volume/监听端口必须隔离、demo 库名保持固定、测试库与迁移库独立、清理目标必须先通过现有 `Assert-EsgPathWithin`、脚本不得使用 `docker compose down -v` 或宽泛递归删除。覆盖空配置及非默认端口初始化、恢复目标已存在拒绝、当前进程守卫、恢复文件校验与接回应用、原服务不受影响等契约。
+
+验收编排必须先核对 launcher manifest 与根目录 EXE，再通过 `ESG-Agent.exe --no-browser` 启动、通过 `--status` 核对、通过 `--stop` 停止。自动化使用 `ESG_AGENT_LAUNCHER_NONINTERACTIVE=1` 并等待进程退出；结构化 health 另由 `Test-EsgAgent.ps1` 采集，不要求交互窗口显示 JSON。任一动作失败时保存退出码和脱敏日志，停止后续步骤。
 
 随后解析全部 PowerShell 文件：
 
 ```powershell
-$errors = $null
-Get-ChildItem scripts/delivery/*.ps1 | ForEach-Object {
-  [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errors) | Out-Null
+$parseErrors = @()
+Get-ChildItem -LiteralPath scripts/delivery -Filter *.ps1 | ForEach-Object {
+  $fileErrors = $null
+  [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$fileErrors) | Out-Null
+  if ($fileErrors) { $parseErrors += @($fileErrors) }
 }
-if ($errors.Count -gt 0) { $errors; exit 1 }
+if ($parseErrors.Count -gt 0) { $parseErrors; exit 1 }
 ```
 
 - [ ] **Step 3：提交隔离验收编排骨架**
 
-先创建状态为“尚未执行”的验收记录结构并提交脚本，确保后续归档从干净 commit 构建：
+先通过最相关的交付契约、恢复守卫和脚本语法验证，再创建状态为“尚未执行”的验收记录结构并提交脚本，确保后续归档从干净 commit 构建：
 
 ```powershell
-git add scripts/delivery/Invoke-CleanAcceptance.ps1 docs/delivery/CLEAN-ACCEPTANCE.md docs/product/v1.5-reproducible-delivery-acceptance.md backend/tests/delivery/test_delivery_contracts.py
+git add scripts/delivery/Invoke-CleanAcceptance.ps1 scripts/delivery/Restore-EsgAgentBackup.ps1 docs/delivery/CLEAN-ACCEPTANCE.md docs/product/v1.5-reproducible-delivery-acceptance.md backend/tests/delivery/test_delivery_contracts.py
 git commit -m "test: add clean 1.5 delivery harness"
 ```
+
+上例列出确定文件；实际新增的对应测试和已批准夹具修正逐个加入索引，不使用 `git add .`，不纳入无关用户改动。Task 11 期间若门禁暴露缺陷，先完成范围内最小修正和验证并独立提交，再从新 commit 重新构建候选包。
 
 - [ ] **Step 4：先执行维护者语义回归门禁**
 
@@ -1285,20 +1332,24 @@ git commit -m "test: add clean 1.5 delivery harness"
 
 - [ ] **Step 5：运行维护者环境完整自动门禁**
 
-按顺序运行，避免资源争用：
+维护者门禁使用单独的临时测试实例及测试库，编排器须先完成其创建与连接核对；它与后续 ZIP 首次恢复、备份恢复两个应用目标分离，不计作交付包恢复证据。
+
+先由编排器在子进程中配置独立 `TEST_DATABASE_URL` 和 `MIGRATION_TEST_DATABASE_URL`，使用本次随机凭据，不能沿用测试辅助文件的历史默认连接。测试前清除由 demo 启动继承的 `APP_ENV`、`DATABASE_URL`、`UPLOAD_DIR`、`DERIVED_DIR` 及外部模型相关环境覆盖，环境默认值测试由自身夹具控制；不把全套测试强制设为 `APP_ENV=main`。不得移动、重命名或改写用户 `.env`。维护者本地配置若影响默认值测试，先建立与本地配置隔离的测试上下文；必要的测试隔离修正须限于夹具并补充验证，不改生产配置语义。
+
+按顺序运行，避免资源争用；以下命令以前述测试环境已正确设置为前提：
 
 ```powershell
 cd backend
 uv run --no-sync ruff check .
 uv run --no-sync pytest -q
 cd ../frontend
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm build
+corepack pnpm lint
+corepack pnpm typecheck
+corepack pnpm test
+corepack pnpm build
 ```
 
-维护者环境的授权资产测试不得 skip。lint 允许两条已记录 warning，error 必须为 0。实际通过、跳过和 warning 数写入验收记录，不沿用旧数字冒充本轮结果。
+维护者环境的授权资产测试和 migration 往返测试不得 skip。lint 允许两条已记录 warning，error 必须为 0。实际通过、跳过和 warning 数写入验收记录，不沿用旧数字冒充本轮结果。历史默认值测试失败后的分项重跑不能代替本次完整测试通过；发现失败先定位并修正测试上下文，再重跑完整门禁，不以增加 skip 或改规则绕过。
 
 - [ ] **Step 6：创建候选归档并从 ZIP 完整恢复**
 
@@ -1309,51 +1360,60 @@ verify outer SHA-256
 extract into empty target
 verify internal manifest
 verify launcher manifest and ESG-Agent.exe SHA-256
-run preflight
-create local config with blank model keys
+check system tools, Docker daemon and candidate ports without initializing the application
+create isolated config from template with actual ports and blank model keys
 record Docker Desktop, Engine, Compose, ports and volume identity
-uv sync --frozen
-pnpm install --frozen-lockfile
-create empty PostgreSQL database
-alembic upgrade head
-pnpm build
+run Initialize-Environment with the new local config
+  -> uv sync --frozen
+  -> corepack pnpm install --frozen-lockfile and build with actual API base
+  -> create isolated PostgreSQL instance and empty demo database
+  -> alembic upgrade head
+run strict preflight and verify migration head
 start backend and frontend through ESG-Agent.exe --no-browser
 run Test-EsgAgent.ps1
 run verify_delivery_flow.py with synthetic PDF
 stop frontend/backend through ESG-Agent.exe --stop
-create backup with authorized runtime files
-restore backup into a new database
-start against restored database
-rerun health and audit read checks
-stop services and retain acceptance logs
+create backup with only this acceptance run's synthetic runtime files
+prepare second empty project and separate PostgreSQL instance
+restore into its absent esg_agent_demo database
+verify and deploy restored runtime into its empty demo runtime directory
+generate restored target config and rebuild frontend/build manifest
+start restored target through ESG-Agent.exe --no-browser
+rerun health, report/file download and audit read checks
+compare restored records and file hashes against backup evidence
+stop only acceptance application services and retain logs and volumes
 ```
 
+每个外部命令立即检查退出码。失败时保留本次隔离目录与 volume 供诊断，不继续归档成功证明；不得自动清空后重试掩盖失败。验收记录只包含合成数据及脱敏状态，维护者授权资产的回归输入不进入隔离包。
+
 - [ ] **Step 7：在解压目录运行自动门禁**
+
+使用 Step 5 的子进程环境隔离规则，为当前隔离实例设置测试库和 migration 测试库后运行；不能直接继承刚才的 demo 运行配置：
 
 ```powershell
 cd backend
 uv run --no-sync ruff check .
 uv run --no-sync pytest -q
 cd ../frontend
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm build
+corepack pnpm lint
+corepack pnpm typecheck
+corepack pnpm test
+corepack pnpm build
 ```
 
-干净包允许且只允许登记的授权报告 E2E 跳过；其他测试不得跳过。必须记录实际计数和 skip 标识。
+解压包允许且只允许登记的授权报告 E2E 因未分发原始报告而跳过；其他测试不得跳过，特别是 migration 往返不得因未配置连接而跳过。必须记录实际计数和 skip 标识。前端重建仍使用本目标实际 API 地址，不能在测试后退回默认 8000。
 
 - [ ] **Step 8：执行人工浏览器验收**
 
 在实际记录的 Chrome 或 Edge 版本中验证：
 
 - 首页与 `/reports` 可访问且无横向溢出。
-- 双击 ZIP 根目录 `ESG-Agent.exe` 能幂等启动或复用健康服务，并只打开一次本机网页。
+- 双击解压根目录 `ESG-Agent.exe` 能幂等启动或复用健康服务；每次双击打开一次本机网页，连续两次点击不增加前后端 PID。
 - `ESG-Agent.exe --status` 只读，`ESG-Agent.exe --stop` 只停止当前解压目录记录的前后端并保留 PostgreSQL。
 - 合成报告可完成上传、metadata、分析、范围核查、人工复核、整改、草稿、下载和审计。
 - 桌面端 1280×720、移动端 390×844 的核心布局可用。
 - 页面显示 577 项产品口径；技术审计保持 `577/499/78/0`。
-- 低质量 OCR 展示仍可审计，但本次运行没有执行 OCR。
+- 低质量 OCR 展示由既有授权夹具或前端测试保留回归证据；合成 demo 不伪造本次 OCR 来源，也不为了验收调用 OCR。
 - 浏览器没有本轮新增 console error。
 
 - [ ] **Step 9：验证默认无外部调用**
@@ -1361,15 +1421,17 @@ pnpm build
 验收证据必须同时包含：
 
 - 本地配置中两个 API key 为空。
-- `confirm_llm=false`、`enable_ocr=false`。
+- 全局 `OCR_ENABLED=false`、`EMBEDDING_ENABLED=false`，请求 `confirm_llm=false`、`enable_ocr=false`；VLM 未启用。
 - run 的 AI suggestion 数为 0。
 - evidence 中没有本次 OCR 来源。
 - embedding 表没有本次 demo 写入。
 - 服务日志中没有 DeepSeek、SiliconFlow、OCRmyPDF 或 VLM 调用记录。
 
+不得仅以“日志没有出现名称”推断零调用；配置、请求参数、数据库结果和禁用分支测试须相互印证。依赖安装联网与运行时外部模型调用分开记录。
+
 - [ ] **Step 10：记录候选验收事实并提交**
 
-`docs/product/v1.5-reproducible-delivery-acceptance.md` 记录候选 commit、工具版本、migration、门禁计数、浏览器版本、备份恢复结果、已登记 skip、两个 lint warning、资产排除证明和剩余限制。任何未执行项明确写为未通过，不能写成计划结果。
+`docs/product/v1.5-reproducible-delivery-acceptance.md` 记录候选 commit、工具版本、migration、门禁计数、浏览器版本、备份恢复结果、已登记 skip、两个 lint warning、资产排除证明和剩余限制。明确“同机应用级隔离”范围、所复用系统工具及缓存、实际耗时、是否联网、是否实际重启电脑；新 Windows 安装和无缓存/离线安装不作支持结论。任何未执行项明确写为未验证，不能写成通过。
 
 该受版本控制的文档不得写入其所在最终 ZIP 的外层 SHA-256，避免“归档包含记录自身 hash 的文档”形成不可收敛的循环。外层 hash 由下一步生成的归档旁路证明记录。
 
@@ -1454,12 +1516,12 @@ tag、push 和托管平台 release 是三个外部状态变更，应按用户批
 
 只有以下条件全部满足，阶段才能完成：
 
-1. 授权接收方仅依据 ZIP、checksum 和文档完成恢复。
+1. 在第 1 节限定的 Windows 系统依赖已满足前提下，授权接收方仅依据 ZIP、checksum 和文档完成应用恢复；不将结果表述为全新 Windows 或离线安装已验证。
 2. Git commit、`v1.5` tag、内部 `1.5.0` 元数据和归档清单一致。
 3. Python、Node、pnpm、uv、.NET Framework、C# 编译器指纹、Docker Desktop/Engine/Compose、PostgreSQL、pgvector 和可选 OCR 版本可核对；恢复来源与接收方目标明确分列。
 4. 空 PostgreSQL 数据库升级到 `0012_chunk_embeddings`。
 5. 临时库 `0012 → 0011 → 0012` 验证通过，真实库回滚使用备份恢复。
-6. 配置端口不受监听冲突或 Windows 排除范围影响，后端、前端、数据库 health 全部通过；C# 启动器能够幂等启动、查询状态、停止当前目录应用并打开一次本机网页。
+6. 配置端口不受监听冲突或 Windows 排除范围影响，后端、前端、数据库 health 全部通过；C# 启动器能够幂等启动、查询状态、停止当前目录应用，每次双击打开一次本机网页，重复双击不增加服务进程。
 7. 合成演示样本完成上传、metadata、分析、核查、人工复核、整改、草稿、下载和审计。
 8. 结构保持 `577/499/78/0`，维护者语义门禁保持 0 global fallback、0 新增 false disclosed、0 新增 wrong source page。
 9. 演示运行没有 DeepSeek、SiliconFlow、OCRmyPDF 或 VLM 调用。
@@ -1467,11 +1529,11 @@ tag、push 和托管平台 release 是三个外部状态变更，应按用户批
 11. 内外 checksum、版本清单、launcher manifest 和文件清单全部一致；同一 commit 连续生成的 ZIP SHA-256 相同。
 12. 数据库与运行文件备份恢复在新目标环境验证成功，原 volume 身份和数据计数经过核对。
 13. 后端测试与 Ruff、前端 lint/typecheck/test/build 全部完成，只有已登记的资产 skip 和两条既有 lint warning。
-14. 干净环境自动验收与桌面/移动浏览器人工验收均通过。
+14. 同机应用级隔离自动验收与桌面/移动浏览器人工验收均通过；所复用系统工具、下载缓存及实际联网情况完整披露。
 15. 文档、最终 commit、工作区和远端状态一致。
 16. 用户明确确认交付形式、最终归档和发布动作。
 
-任一条件未满足时，状态保持“实施中”或“阻塞”，不得标记交付完成。
+任一条件未满足时，状态保持“待交付验收”“验收中”或“待发布批准”，不得标记阶段交付完成。技术验收通过但尚未获准 tag/push/release 时，停在“待发布批准”；本轮计划校准结束不改变上述验收状态。
 
 ## 20. 明确不做事项
 
@@ -1481,6 +1543,7 @@ tag、push 和托管平台 release 是三个外部状态变更，应按用户批
 - 不建设通用 OCR、Docling、PaddleOCR、RAG Phase 2 或后台任务队列。
 - 不建设云部署、企业 SSO、多租户、高可用、监控平台或公网生产安全体系。
 - 不制作完全离线依赖仓库、`setup.exe`、Windows 安装/卸载程序或全栈 Docker 镜像；本阶段只提供无需安装的 C# 轻量启动入口。
+- 不为本次验收重装 Windows、卸载现有系统工具、清空依赖缓存或自动升级 Docker Desktop；不承诺未验证的干净机器安装耗时。
 - 不建设启动器托盘常驻、自动更新、遥测、管理员提权、Windows 服务注册或自动 migration。
 - 不打包当前本机数据库、真实业务报告、GRI 原始标准、非公开模型响应或运行时缓存。
 - 不覆盖、删改原始报告和标准资产。
@@ -1500,8 +1563,8 @@ tag、push 和托管平台 release 是三个外部状态变更，应按用户批
   → 确定性归档与 checksum
   → 接收方文档与 Docker 结论
   → 1.5 元数据同步
-  → 等价干净环境与最终门禁
+  → 同机应用级隔离验收与最终门禁
   → 用户发布确认
 ```
 
-该顺序先解决身份和数据安全，再把 C# 启动器建立在可审计脚本之上，避免把服务管理逻辑锁进二进制。本机一键启动里程碑通过后可以先交付本地使用体验，但阶段状态继续为“实施中”；1.5 元数据只在进入最终干净验收前同步，验收通过后仍停在用户发布确认点，可以避免提前形成“已发布”事实。
+该顺序先解决身份和数据安全，再把 C# 启动器建立在可审计脚本之上。当前本机一键启动、1.5 元数据同步与候选归档已完成，下一步从 Task 11 进入交付验证，不重做前序任务。验收通过后仍停在用户发布确认点；不增加新产品功能、安装器或全栈 Docker 改造。

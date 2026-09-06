@@ -8,7 +8,7 @@ v1.3.1 发布门禁按顺序执行，避免 PostgreSQL、pytest、前端构建�
 
 完整发布范围、限制和终止条件见 `docs/product/v1.3.1-final-release-acceptance.md`；`docs/product/v1.3-final-release-acceptance.md` 保留为历史发布记录。
 
-1.5 可复现交付已完成 Task 1–10 工程实现。后端包、前端包和 OpenAPI `info.version` 使用 `1.5.0`，公开交付名保持 `1.5`；启动器、生命周期脚本、合成演示和确定性 ZIP 已纳入候选。等价干净环境验收仍延期，未创建 `v1.5` tag 或 Release，最近正式发布 tag 继续保持 `v1.3.1`。
+1.5 可复现交付已完成 Task 1–10 工程实现。后端包、前端包和 OpenAPI `info.version` 使用 `1.5.0`，公开交付名保持 `1.5`；启动器、生命周期脚本、合成演示和确定性 ZIP 已纳入候选。2026-09-06 已将 Task 11 校准为同机应用级隔离验收，当前待执行。未创建 `v1.5` tag 或 Release，最近正式发布 tag 继续保持 `v1.3.1`；前述历史门禁不代表 Task 11 已通过。
 
 ## 1. 本地开发方式
 
@@ -786,6 +786,8 @@ uv run --no-sync python -m src.tools.evaluate_shadow_rag `
 
 ## 12. 可复现交付与本地启动
 
+当前交付状态为“待交付验收”。Task 11 从 ZIP 在 `tmp/clean-acceptance/<run-id>/` 下的新目录、独立配置、Compose project 和 volume 中恢复应用，允许使用已安装系统工具及校验一致的下载缓存，并记录联网与实际耗时。不得复制工作区 `.env`、`.venv`、`node_modules`、`.next`、数据库或 runtime；不要求重装 Windows、清空缓存、制作 `setup.exe` 或升级 Docker Desktop。详细执行顺序以 `docs/plan/reproducible-delivery-and-migration-plan.md` 第 16 节和 `docs/delivery/CLEAN-ACCEPTANCE.md` 为准。
+
 接收方流程与开发流程分开维护：
 
 - 接收方以 `docs/delivery/INSTALL-WINDOWS.md` 为入口，使用 release ZIP、`Test-Preflight.ps1`、`Initialize-Environment.ps1` 和 `ESG-Agent.exe`；
@@ -797,7 +799,11 @@ uv run --no-sync python -m src.tools.evaluate_shadow_rag `
 
 首次初始化前的 preflight 只核对基础工具、固定版本、Docker daemon、端口、交付锁和 migration head 文件；`.env`、Python 环境或 Corepack 管理的 pnpm 尚未准备时返回 `INITIALIZATION_REQUIRED:*` warning。初始化生成 `.env` 后，preflight 恢复为完整门禁，要求 Python 环境、可由 `corepack pnpm` 离线解析的固定 pnpm、Compose 配置、确认过的 volume、demo 环境和所有外部能力关闭。接收脚本不要求全局 `pnpm.cmd` shim。
 
-维护者门禁：
+Task 11 初始化前先只读核对系统工具、Docker daemon 和候选端口，不在尚未配置的隔离目标上用默认端口运行完整 preflight；生成独立配置并初始化后，在前后端尚未启动时通过 `Test-Preflight.ps1 -StrictDelivery`。demo 库在各自独立实例中仍名为 `esg_agent_demo`；不能改名规避隔离，也不能终止现有服务腾出端口。
+
+维护者门禁必须先准备独立临时测试实例，并为测试子进程设置 `TEST_DATABASE_URL` 和带 `esg_agent_migration_test_` 库名前缀的 `MIGRATION_TEST_DATABASE_URL`。清除从 demo 启动继承的 `APP_ENV`、`DATABASE_URL`、`UPLOAD_DIR`、`DERIVED_DIR` 及外部模型相关环境覆盖；默认值测试由自身夹具控制，不全局强制 `APP_ENV=main`，不移动或改写用户 `.env`。维护者授权资产回归与 ZIP 恢复证据分开记录，具体要求见交付验收清单。
+
+以下为完成上述前置条件后的门禁命令；完整 preflight 的目标须已初始化且前后端尚未启动：
 
 ```powershell
 ./scripts/delivery/Test-Preflight.ps1 -StrictDelivery
@@ -809,11 +815,13 @@ uv run --no-sync pytest
 uv run --no-sync ruff check .
 
 cd ../frontend
-pnpm test -- --run
-pnpm lint
-pnpm typecheck
-pnpm build
+corepack pnpm test
+corepack pnpm lint
+corepack pnpm typecheck
+corepack pnpm build
 ```
+
+前端构建时保留当前隔离目标实际的 `NEXT_PUBLIC_API_BASE_URL`。记录本轮实际通过、skip 和 warning 数，不用历史计数或分项补跑替代完整门禁。验收编排脚本、恢复状态守卫对齐及恢复后接回 demo 的联调仍待 Task 11 完成；本节不表示这些环节已经实现或通过。
 
 归档只允许 tracked worktree 无差异时构建：
 
@@ -828,6 +836,13 @@ uv run --no-sync python -m src.tools.build_release_archive `
 输出 ZIP、SHA256SUMS、解压审计和合成演示结果只保存在 `tmp/` 或 runtime。候选包不得包含 `.env`、密钥、数据库 dump、授权原始报告、人工工作簿、模型响应、上传缓存、派生 OCR、日志、`首页.png` 或额外安装程序。
 
 ## 13. 开发日志
+
+### 2026-09-06
+
+- 完成交付计划校准后的文档同步：README、技术设计交付范围、开发记录、隔离验收清单和 Docker 评估统一为“Task 1–10 已完成，Task 11 同机应用级隔离验收待执行”。
+- 保留已满足系统依赖后的本机 EXE 便捷启动目标；允许复用下载缓存，使用独立目录、配置、PostgreSQL 实例和 volume 验证应用恢复。新 Windows 安装、无缓存/离线安装、`setup.exe` 和全栈 Docker 不纳入本阶段。
+- 明确固定 demo 库名、测试环境隔离、初始化后严格 preflight、恢复后重新接回应用及证据记录要求。未实现的验收编排和恢复联调保持待执行，不形成通过结论。
+- 本次仅同步文档，未修改代码、启动器、配置、依赖或数据库，未运行产品门禁、备份恢复或浏览器验收；未重建候选 ZIP，未创建 tag、Release 或 push。历史发布、Docker 恢复、OCR、RAG 和视觉验收记录保持原样。
 
 ### 2026-09-03
 

@@ -14,11 +14,13 @@ v1.2 之后的发布后缺陷修复已纳入 `v1.3`：普通产品运行统一�
 
 2026-08-24 已完成 `v1.3.1` 后续前端视觉与 OCR 证据展示验收收尾：报告工作区和 ESG 报告入口统一主图体系，低质量 OCR 原文默认降级折叠并保留 PDF 原页核对。该基线已冻结，正式发布版本号与 tag 仍保持 `v1.3.1`，后续版本发布单独执行。完整结论见 `docs/product/frontend-visual-migration-acceptance.md`。
 
-`1.5` 可复现交付候选已完成 Task 1–10 工程实现：后端包、前端包和 OpenAPI 使用内部包版本 `1.5.0`，公开交付名保持 `1.5`。发布 ZIP 以固定 Git commit 为来源，包含锁文件、配置模板、PowerShell 生命周期脚本、C# 轻量启动器、合成演示报告和逐文件 checksum；本机启动、真实 demo HTTP 闭环与确定性归档均已验证。等价干净环境验收仍延期，因此 `v1.3.1` 仍是最近正式发布 tag，`1.5` 尚未创建 tag 或 Release。接收方入口见 `docs/delivery/INSTALL-WINDOWS.md`。
+`1.5` 可复现交付候选已完成 Task 1–10 工程实现：后端包、前端包和 OpenAPI 使用内部包版本 `1.5.0`，公开交付名保持 `1.5`。发布 ZIP 以固定 Git commit 为来源，包含锁文件、配置模板、PowerShell 生命周期脚本、C# 轻量启动器、合成演示报告和逐文件 checksum；既有验证已覆盖本机启动、真实 demo HTTP 闭环与确定性归档。2026-09-06 已将下一步校准为 Task 11 同机应用级隔离验收，当前待执行；`v1.3.1` 仍是最近正式发布 tag，`1.5` 尚未创建 tag 或 Release。接收方入口见 `docs/delivery/INSTALL-WINDOWS.md`。
+
+本阶段在已满足 Windows 系统依赖的前提下，从 ZIP 在新目录、独立配置和 PostgreSQL 实例/volume 中恢复应用；允许复用下载缓存并记录联网与实际耗时，不复制开发环境的依赖目录或运行数据。不包含新 Windows 安装、无缓存/离线安装或 `setup.exe`。本机自测不能代替交付验收，后续步骤与停止条件见 [同机应用级隔离验收](docs/delivery/CLEAN-ACCEPTANCE.md) 和 [实施计划](docs/plan/reproducible-delivery-and-migration-plan.md)。
 
 AI 候选路由已完成受控解冻：`image_body_not_extracted` evidence 不再进入默认外部模型候选，显式非实质证据和图片正文未提取证据使用统一 AI 本地分类；索引限定路由本身不被误判为非实质证据。`confirm_llm=false` 继续保持零调用和无逐项 suggestion；已授权但零合格候选的运行保存逐项跳过原因，便于前端解释和只读审计。Task 9 已通过新的 Envision 产品 run 完成授权对比：旧 run 的 4 次弱证据调用降为 0，499 项规则、风险、适用性和证据页差异均为 0。模型、Prompt、数据库、规则、风险、人工复核和导出口径均未改变。完整结论见 `docs/product/ai-candidate-routing-acceptance.md`。
 
-当前记录门禁：后端 823 项测试和 Ruff 通过；前端 lint 通过（0 error、2 条已知 warning），39 个测试文件、150 项测试、typecheck 和 production build 通过；Envision v3 回归的新增 false disclosed、wrong source page 和 global fallback 均为 0，audit 为 0 error、0 warning。Goldwind 52 页真实数字文本报告已完成独立上传、分析、复核、整改、草稿、下载和审计闭环，用作产品泛化工程证据。内置报告画像同时校验文件名、页数和源 PDF SHA-256，防止同名同页文件误用报告专属证据路由。
+`v1.3.1` 历史发布门禁记录：后端 823 项测试和 Ruff 通过；前端 lint 通过（0 error、2 条已知 warning），39 个测试文件、150 项测试、typecheck 和 production build 通过；Envision v3 回归的新增 false disclosed、wrong source page 和 global fallback 均为 0，audit 为 0 error、0 warning。Goldwind 52 页真实数字文本报告已完成独立上传、分析、复核、整改、草稿、下载和审计闭环，用作产品泛化工程证据。内置报告画像同时校验文件名、页数和源 PDF SHA-256，防止同名同页文件误用报告专属证据路由。这些历史计数不作为 Task 11 的本轮门禁结果。
 
 混合影子 RAG Phase 1.5 已完成自动工程验收。499 个独立判断项均生成确定性的规则、向量和混合 Top 5 对比；在其中 119 条具有历史工程 gold 的样本中，混合 Hit@5、Recall@5 和 MRR 均高于规则基线，正式业务表和 Envision 冻结门禁保持不变。该能力继续只用于离线诊断，不进入正式 evidence、assessment、risk、AI suggestion、API 或前端，也不构成 ESG 专家判断。Phase 2 为可选增强且未启动，Phase 3 保持关闭。
 
@@ -49,7 +51,7 @@ esg-agent/
 - 资产与证据边界：`docs/ASSETS.md`
 - Windows 接收方安装：`docs/delivery/INSTALL-WINDOWS.md`
 - 本地运维、备份与恢复：`docs/delivery/OPERATIONS.md`
-- 等价干净环境验收：`docs/delivery/CLEAN-ACCEPTANCE.md`
+- 同机应用级隔离验收：`docs/delivery/CLEAN-ACCEPTANCE.md`
 - Docker 交付评估：`docs/delivery/DOCKER-EVALUATION.md`
 - API 契约：`docs/product/api-contract.md`
 - MVP 验收：`docs/product/mvp-acceptance-report.md`
@@ -108,14 +110,16 @@ Windows 接收方建议使用 Docker Desktop 4.89.0 或更高版本。首次从 
 
 ## 验证命令
 
+以下命令要求项目依赖和独立测试库已准备完成；Task 11 的测试配置隔离、维护者资产门禁和记录要求见 `docs/DEVELOPMENT.md` 第 12 节及交付验收清单，不能直接继承 demo 运行配置执行全量测试。
+
 ```powershell
 cd backend
-uv run pytest
+uv run --no-sync pytest
 
 cd ../frontend
-pnpm test -- --run
-pnpm typecheck
-pnpm build
+corepack pnpm test
+corepack pnpm typecheck
+corepack pnpm build
 ```
 
 普通页面只使用 577 项产品口径。内部技术审计可以使用 `577/499/78/0`，含义依次为标准单元、独立判断项、上下文项和方法待确认项。`v1.3.1` 已作为当前产品闭环发布基线冻结；任何 GRI 清单、结构裁决、证据规则、risk-v2.1、模型/Prompt、数据库 schema 或 API 语义变更都需要解除冻结并重跑完整门禁。

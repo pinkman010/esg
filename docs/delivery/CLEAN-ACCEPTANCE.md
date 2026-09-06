@@ -1,62 +1,72 @@
-# ESG-Agent 1.5 等价干净环境验收
+# ESG-Agent 1.5 同机应用级隔离验收
 
 ## 1. 当前状态
 
-Task 1–10 只形成源码与发布 ZIP 候选。等价干净环境验收属于 Task 11，当前明确延期；在本清单完整执行并留存旁路证据前，不得把 1.5 标记为正式发布，不创建 `v1.5` tag，不发布托管平台 Release。
+截至 2026-09-06，Task 1–10 已完成工程实现和本机启动里程碑，源码与发布 ZIP 仍为候选。Task 11 已校准为下一步同机应用级隔离验收，当前待执行；在本清单完整执行并留存证据、取得用户发布批准前，不得把 1.5 标记为正式发布，不创建 `v1.5` tag，不发布托管平台 Release 或 push。
 
-本机已有依赖、数据库、`.venv`、`node_modules` 和 runtime 的验证只能证明本地可用，不能代替本清单。
+验收范围是在已满足系统依赖的 Windows 上，从 ZIP 在空项目目录、新 PostgreSQL 实例与新 volume 中恢复应用。允许复用已安装的系统工具、uv/Corepack/pnpm 下载缓存及 digest 匹配的镜像缓存，允许联网补齐锁定依赖，并记录实际使用情况。本清单不证明全新 Windows、无缓存或完全离线安装，不要求重装系统、清空缓存、自动升级 Docker Desktop 或制作 `setup.exe`。
+
+本机已有 `.env`、`.venv`、`node_modules`、数据库和 runtime 的自测不能代替本清单。`scripts/delivery/Invoke-CleanAcceptance.ps1` 尚待实现；恢复脚本的进程状态守卫及恢复后重新接回应用仍待修正与联调。以下内容是后续实施和验收要求，当前不构成已可自动执行的完整流程。详细实现和提交顺序见 [实施计划 Task 11](../plan/reproducible-delivery-and-migration-plan.md)。
 
 ## 2. 隔离要求
 
-- 输入只允许最终 ZIP 和配套 SHA256SUMS 文件。
-- 使用独立解压目录、Compose project、PostgreSQL volume、数据库名和未占用端口。
-- 不复制开发工作区 `.env`、依赖目录、数据库或 runtime。
-- 验收前记录 Docker Desktop、Engine、Compose、Windows PowerShell、.NET Framework、uv、Node 和浏览器版本。
-- 端口已监听或位于 Windows excluded range 时停止，由验收人选新端口。
-- 清理验收环境不得使用 `docker compose down -v`，不得触碰现有 volume。
+- 应用恢复输入只允许固定 commit 构建的候选 ZIP 和配套 SHA256SUMS；最终归档须按同样要求复验。
+- 使用 `tmp/clean-acceptance/<run-id>/` 下的独立首次恢复与备份恢复目录，各自使用独立配置、Compose project、PostgreSQL 实例、volume 和进程清单。创建、复制或清理前先核对目标路径确实位于隔离根目录内。
+- 每个隔离实例的 demo 库仍固定为 `esg_agent_demo`，不放宽 demo 安全校验。测试数据库另行隔离，迁移往返使用 `esg_agent_migration_test_` 前缀的临时库；不得使用现有业务库测试。
+- 不复制开发工作区 `.env`、`.venv`、`node_modules`、`.next`、数据库或 runtime；允许下载缓存不等于允许复制已安装项目依赖。
+- 记录 Docker Desktop、Engine、Compose、Windows PowerShell、.NET Framework、Python、uv、Node、Corepack、pnpm、数据库/扩展及浏览器实际版本，并核对 `delivery/toolchain-lock.json`。
+- 首次恢复可选择 PostgreSQL 15432、后端 18000、前端 13000 作为候选端口；执行前重新核对监听及 IPv4/IPv6 TCP 排除范围，备份恢复目标另选独立端口。不自动结束现有进程、不删除排除规则、不修改产品默认端口。
+- 失败时保留本次隔离目录、日志和 volume 供诊断，不自动清空重试；清理不得使用 `docker compose down -v`，不得触碰现有环境和原始资产。
 
 ## 3. 验收步骤
 
-1. 核对 ZIP 外部 SHA-256。
-2. 解压后核对 `release-manifest.json` 的 commit、版本与每个 payload checksum。
+先在具有授权资产的维护者上下文中完成完整自动门禁、Goldwind 闭环及 Envision regeneration/audit，核对资产 SHA-256 和零回归要求。测试使用单独临时实例及测试库，不能改动现有业务库；授权资产不加入 ZIP。该门禁与下面的应用恢复证据分开记录。
+
+1. 从 tracked worktree 无差异的固定 commit 构建候选 ZIP，核对外部 SHA-256；同一 commit 连续两次构建结果必须一致。
+2. 解压至空目标，核对 `release-manifest.json` 的 commit、版本和每个 payload checksum，以及 launcher manifest、文本规范化哈希与 `ESG-Agent.exe` 原始字节哈希。
 3. 确认 `.git/`、真实 `.env`、密钥、数据库 dump、非授权 PDF、runtime payload、`首页.png`、额外 EXE/MSI/setup 均不存在。
-4. 运行 `Test-Preflight.ps1 -StrictDelivery`；未初始化提示可以存在，基础工具、版本、Docker 和端口错误不能存在。
-5. 运行 `Initialize-Environment.ps1`，确认只创建新的 demo 配置、volume 和数据库。
-6. 核对空库 migration 从 base 到 `0012_chunk_embeddings`。
-7. 用 `ESG-Agent.exe --no-browser` 启动，再运行 `Test-EsgAgent.ps1`。
-8. 访问前端并执行合成演示报告的真实 HTTP 闭环。
-9. 核对上传、metadata、分析、577 项范围、499 个独立判断、78 个上下文项、0 method pending、人工复核、整改、草稿、逐文件下载和审计时间线。
-10. 确认 AI 建议为 0、未创建正式输出、未调用外部模型、embedding、OCR 或 VLM。
-11. 运行后端全量测试、Ruff、前端 test、lint、typecheck、production build 和必要的资产门禁。
-12. 生成数据库备份，在新的目标数据库执行恢复并核对 revision、报告计数和 checksum。
-13. 停止前后端，确认端口释放；停止数据库时确认 volume 保留。
+4. 初始化前由编排器只读检查系统工具、Docker daemon 和候选端口，记录“待初始化”。不在未配置目标上用默认端口执行完整 preflight，也不忽略其失败退出码。
+5. 从 ZIP 的 `.env.example` 新建配置，写入独立 Compose 身份、随机数据库密码、实际端口、demo 路径和空模型密钥。再运行 `Initialize-Environment.ps1 -Environment demo -VolumeMode new -UseExistingConfig`；该脚本没有端口参数，不依赖父进程变量覆盖模板端口。依赖按 frozen lock 安装，前端 API 地址及 CORS 与实际端口一致。
+6. 确认仅创建本次新 volume 和空 demo 库，migration 到达 `0012_chunk_embeddings`。初始化完成且应用尚未启动时，通过 `Test-Preflight.ps1 -StrictDelivery`；记录实际镜像 digest、数据库/扩展版本和 volume 身份。
+7. 通过 `ESG-Agent.exe --no-browser` 启动、`--status` 只读核对，并由 `Test-EsgAgent.ps1` 采集结构化 health。自动化设置 `ESG_AGENT_LAUNCHER_NONINTERACTIVE=1` 并等待退出、检查退出码；不要求交互窗口展示 JSON。
+8. 使用合成演示报告完成真实 HTTP 闭环：上传、metadata、分析、577 项范围、499 个独立判断、78 个上下文项、0 method pending、人工复核、整改、草稿、逐文件下载及审计。验收不生成正式输出。
+9. 同时核对空模型密钥、`OCR_ENABLED=false`、`EMBEDDING_ENABLED=false`、请求 `confirm_llm=false` 和 `enable_ocr=false`，以及 AI 建议为 0、无本次 OCR evidence、无本次 embedding 写入。配置、请求、数据库、日志和禁用分支测试相互印证零外部调用；安装联网单独记录。
+10. 通过 `ESG-Agent.exe --stop` 停止本目标前后端，再生成数据库及本次合成 runtime 备份。在第二个空项目及独立 PostgreSQL 实例中恢复到尚不存在的 `esg_agent_demo`；先以 `POSTGRES_DB=postgres` 启动该实例，不先建 demo 库再删除。验证并部署恢复运行文件到新目标的空 demo 运行目录，生成对应配置与前端构建清单，通过 EXE 重新启动，核对 health、revision、报告计数、下载文件哈希和审计记录。此完整接回流程仍待 Task 11 实现与联调。
+11. 在解压目录运行后端全量 pytest、Ruff，以及前端 `corepack pnpm test`、`corepack pnpm lint`、`corepack pnpm typecheck`、`corepack pnpm build`。为测试子进程显式设置独立 `TEST_DATABASE_URL`、`MIGRATION_TEST_DATABASE_URL`，清除 demo 环境覆盖；不全局强制 `APP_ENV=main`，不移动用户 `.env`。仅允许已登记的授权 Goldwind 资产测试跳过，migration 往返不得跳过；前端重建仍使用本目标实际 API 地址。
+12. 在记录版本的 Chrome/Edge 中检查桌面 1280×720、移动端 390×844、产品闭环与无新增 console error。人工双击解压目录 EXE，每次打开一次本机网页，连续点击不增加前后端 PID；`--status` 不写状态，`--stop` 只停止本目录服务。OCR 展示回归使用既有授权夹具或前端测试，不为展示调用 OCR。是否实际重启电脑单独记录。
+13. 停止本次验收目标前后端并确认端口释放，保留日志和 volume；如停止本次 PostgreSQL 容器，仍须保留 volume。核对现有应用与原数据卷未受影响。候选记录提交后，从最终 commit 重建并复验 manifest、空库 migration、health、合成闭环与备份恢复，再形成旁路证明。
+
+每步立即检查退出码，失败即停止后续步骤并保留诊断材料。实际测试、通过数和失败数在执行后填写，不沿用历史结果或分项补跑冒充本次完整通过。安装及恢复操作说明随 Task 11 实测更新，本清单不提前宣称其已验证。
 
 ## 4. 自动门禁期望
 
 | 门禁 | 期望 |
 | --- | --- |
-| migration | 空库 upgrade 至 `0012_chunk_embeddings`；test 库 round-trip 可恢复至 head |
-| 产品结构 | `577/499/78/0` |
+| migration | 空库 upgrade 至 `0012_chunk_embeddings`；独立临时库 `0012 → 0011 → 0012`，不得因缺少连接而跳过 |
+| 产品结构 | `577/499/78/0`；维护者 Envision 门禁保持 0 global fallback、0 新增 false disclosed、0 新增 wrong source page |
 | 外部能力 | LLM、embedding、OCR、VLM 全部关闭且零调用 |
 | 合成演示 | 上传到草稿下载和审计全链路通过；不生成正式输出 |
 | 授权资产 | 发布包环境允许 Goldwind 单项以固定原因跳过；维护者门禁必须安装并核对 SHA-256，且不允许跳过 |
-| 前端 | test、lint、typecheck、production build 通过；只接受已登记既有 warning |
+| 前端 | 通过 Corepack 执行 test、lint、typecheck、production build；lint 0 error，只接受两条已登记既有 warning |
 | 后端 | 全量 pytest 与 Ruff 通过 |
 | 归档 | 连续两次构建 ZIP SHA-256 相同；内外 manifest 一致 |
-| 备份恢复 | 新目标库恢复成功，原库和原 volume 未改变 |
+| 备份恢复 | 第二个独立实例恢复后可经 EXE 启动，health、下载文件与审计核对通过；原库和原 volume 未改变 |
 
 ## 5. 必须留存的旁路证明
 
-- 最终 commit 与候选 ZIP SHA-256；
+- 候选与最终 commit、各自 ZIP SHA-256，明确各阶段证据对应关系；
 - `release-manifest.json` 核验结果；
 - 版本与 preflight JSON；
 - Compose project、volume、容器、数据库名和实际端口；
+- 同机应用级隔离范围、复用的系统工具与下载缓存、镜像 digest、联网情况，以及安装/构建/测试实际耗时；
 - migration、health、演示闭环、自动门禁和恢复结果；
 - 外部能力关闭证据；
 - 未授权资产与密钥扫描结果；
-- 清理后端口和 volume 状态；
+- 停止后的端口、保留的 volume 状态和是否实际重启电脑；
 - 失败、重试与人工决策记录。
+
+Task 11 将候选验收事实写入 `docs/product/v1.5-reproducible-delivery-acceptance.md`，未执行项标明“未验证”。最终 ZIP 外层哈希写入归档旁的 `esg-agent-1.5-attestation.json`，该旁路证明不放回 ZIP、不加入 Git；`esg-agent-1.5-SHA256SUMS.txt` 同时列出 ZIP 和旁路证明，避免自引用哈希。本轮文档同步不生成这些验收产物，也不更新旧候选 ZIP 的 checksum。
 
 ## 6. 通过与终止条件
 
-只有全部步骤通过、文档与最终 commit/归档一致，并由用户确认交付形式后，才能形成正式验收结论。任一校验不一致、volume 身份不明、密钥或非公开数据出现、默认外部调用发生时立即终止，不创建 tag 或 Release。
+全部步骤通过且文档与最终 commit/归档一致后，进入“待发布批准”；向用户提交实际结果、归档校验、Git/远端状态、排除资产和剩余限制。只有用户明确确认交付形式及相应发布动作后，才可按批准范围创建 tag、push 或发布 Release。任一校验不一致、volume 身份不明、密钥或非公开数据出现、默认外部调用发生时立即停止，不发布、不清空现有环境，也不降低产品门禁。

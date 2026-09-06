@@ -468,7 +468,7 @@ pnpm build
 
 v3 技术结构为 `577/499/78/0`。部分失败、失败项 retry 和服务重启恢复统一通过运行谱系有效视图形成当前产品状态；范围表、dashboard、review、export gate 和 report status 读取同一语义。失败或未生成项独立展示分析状态，不能形成虚假正式结论。dashboard 分别返回失败数、未生成数和聚合分析不完整数；旧失败数字段不扩大语义。Envision v3 gate 的 global fallback、新增 false disclosed 和新增 wrong source page 均为 0，audit 为 0 error、0 warning。后端 823 项测试和 Ruff、前端 39 个测试文件 150 项测试、typecheck 和 production build 全部通过。该历史正式基线的后端包、前端包和 OpenAPI `info.version` 统一为 `1.3.1`；当前运行时 OpenAPI 的 40 条 `/api/*` 路径已全部同步到前端生成类型。
 
-1.5 可复现交付候选在不改变产品语义的前提下，将后端包、前端包和 OpenAPI `info.version` 同步为 `1.5.0`，公开交付名保持 `1.5`。最近正式发布 tag 仍为 `v1.3.1`；等价干净环境验收和用户确认完成前，不创建 `v1.5` tag 或 Release。
+1.5 可复现交付候选在不改变产品语义的前提下，将后端包、前端包和 OpenAPI `info.version` 同步为 `1.5.0`，公开交付名保持 `1.5`。Task 1–10 已完成工程实现，Task 11 同机应用级隔离验收待执行。最近正式发布 tag 仍为 `v1.3.1`；本阶段交付验收和用户确认完成前，不创建 `v1.5` tag 或 Release。
 
 报告级审计接口聚合报告级事件和该报告全部 run 的事件，按时间和稳定序号倒序；公开 payload 递归脱敏和截断。审计覆盖上传、metadata、profile 解析、分析、retry、人工快照、适用性、整改、草稿/正式输出和文件下载。前端使用业务中文名称，不展示原始 JSON。
 
@@ -521,7 +521,9 @@ Phase 1.5 固定使用向量候选池 Top 10、最终 context Top 5、规则与�
 
 ## 21. 可复现交付架构
 
-1.5 交付采用两层结构：Release ZIP 是授权接收方入口，Git 仓库的固定 commit 与拟定 `v1.5` tag 是审计和重建底座。tag、托管平台 Release 与正式发布结论只在等价干净环境验收完成并经用户确认后创建。
+1.5 交付采用两层结构：Release ZIP 是授权接收方入口，Git 仓库的固定 commit 与拟定 `v1.5` tag 是审计和重建底座。tag、托管平台 Release 与正式发布结论只在本阶段交付验收完成并经用户确认后创建。
+
+2026-09-06 校准后的 Task 11 使用同机应用级隔离：复用已安装的 Windows 系统工具和校验一致的下载缓存，在空解压目录、独立配置、独立 PostgreSQL 实例及 volume 中恢复应用。各实例的 demo 库仍固定为 `esg_agent_demo`，不放宽已有安全校验；测试库另行隔离。验收记录须披露缓存、联网和实际耗时，不推导为全新 Windows、无缓存或完全离线安装已验证。验收清单见 `docs/delivery/CLEAN-ACCEPTANCE.md`，产品架构和规则语义保持冻结。
 
 ZIP 由 `git archive` 读取指定 commit，不读取工作区未跟踪文件。归档构建器只额外加入由 commit 内固定 JSON 和生成器产生的合成 PDF，并生成 `release-manifest.json` 与外部 SHA256SUMS。根目录 `ESG-Agent.exe`、C# 源码、应用 manifest、编译器指纹和 launcher manifest 必须哈希一致；归档阶段不重新编译 EXE。
 
