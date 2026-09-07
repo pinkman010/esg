@@ -14,7 +14,9 @@ v1.2 之后的发布后缺陷修复已纳入 `v1.3`：普通产品运行统一�
 
 2026-08-24 已完成 `v1.3.1` 后续前端视觉与 OCR 证据展示验收收尾：报告工作区和 ESG 报告入口统一主图体系，低质量 OCR 原文默认降级折叠并保留 PDF 原页核对。该基线已冻结，正式发布版本号与 tag 仍保持 `v1.3.1`，后续版本发布单独执行。完整结论见 `docs/product/frontend-visual-migration-acceptance.md`。
 
-`1.5` 可复现交付候选已完成 Task 1–10 工程实现，Task 11 已取得维护者门禁、候选 ZIP 独立恢复、备份恢复和浏览器产品闭环证据，当前进行最终归档收尾。后端包、前端包和 OpenAPI 使用内部包版本 `1.5.0`，公开交付名保持 `1.5`。ZIP 包含固定 commit 源码、锁文件、配置模板、PowerShell 脚本、C# 轻量启动器、合成演示及逐文件 checksum。具体计数、资产分发批准和未验证项见 [1.5 验收记录](docs/product/v1.5-reproducible-delivery-acceptance.md)。`v1.3.1` 仍是最近正式发布 tag，`1.5` 尚未创建 tag 或 Release；接收方入口为 [Windows 安装说明](docs/delivery/INSTALL-WINDOWS.md)。
+`1.5` 可复现交付候选已完成 Task 1–10 工程实现，Task 11 已取得维护者门禁、候选 ZIP 独立恢复、备份恢复和浏览器产品闭环证据；`efedcdb` 的 final-01 恢复复验已通过。2026-09-07 用户确认采用本地 Windows ZIP 定向交付，本次文档同步形成新快照，新 commit 的归档和恢复复验结果随后登记于旁路证明。后端包、前端包和 OpenAPI 使用内部包版本 `1.5.0`，交付名保持 `1.5`。ZIP 包含固定 commit 源码、锁文件、配置模板、PowerShell 脚本、C# 轻量启动器、合成演示及逐文件 checksum。具体计数、资产分发批准和未验证项见 [1.5 验收记录](docs/product/v1.5-reproducible-delivery-acceptance.md)。
+
+授权接收方仅接收 `esg-agent-1.5-windows-x64.zip`、`esg-agent-1.5-SHA256SUMS.txt` 和 `esg-agent-1.5-attestation.json` 三个文件，按包内 [Windows 安装说明](docs/delivery/INSTALL-WINDOWS.md) 安装；不提供 Git 链接作为安装入口。Git 仅用于源码维护、审计和备份，本轮不创建新 tag 或 GitHub Release，不上传交付附件，不改变仓库公开性。仓库当前为 public，源码下载入口仍存在；不发送链接不代表隐藏源码，平台自动源码 ZIP 不属于验收交付包。最近正式发布 tag 仍为 `v1.3.1`；已获批准的 `main` 合并与源码 push 是否完成，以实际核验记录为准。
 
 本阶段在已满足 Windows 系统依赖的前提下，从 ZIP 在新目录、独立配置和 PostgreSQL 实例/volume 中恢复应用；允许复用下载缓存并记录联网与实际耗时，不复制开发环境的依赖目录或运行数据。不包含新 Windows 安装、无缓存/离线安装或 `setup.exe`。本机自测不能代替交付验收，后续步骤与停止条件见 [同机应用级隔离验收](docs/delivery/CLEAN-ACCEPTANCE.md) 和 [实施计划](docs/plan/reproducible-delivery-and-migration-plan.md)。
 

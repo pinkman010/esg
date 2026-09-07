@@ -2,7 +2,9 @@
 
 ## 1. 适用范围
 
-本文面向拿到 `esg-agent-1.5-windows-x64.zip`、`esg-agent-1.5-SHA256SUMS.txt` 和归档旁路证明的授权接收方。1.5 当前处于同机应用级隔离验收阶段，尚未创建正式 tag 或 Release；实际结果以 [验收记录](../product/v1.5-reproducible-delivery-acceptance.md) 为准。
+本文面向通过授权渠道拿到 `esg-agent-1.5-windows-x64.zip`、`esg-agent-1.5-SHA256SUMS.txt` 和 `esg-agent-1.5-attestation.json` 三文件的接收方。2026-09-07 已确认采用本地 Windows ZIP 定向交付，不提供 Git 链接作为安装入口，不创建 GitHub Release 或上传交付附件。已有同机应用级隔离验收结果及新快照状态以 [验收记录](../product/v1.5-reproducible-delivery-acceptance.md) 和配套旁路证明为准。
+
+请成套保留三个文件，并核对 attestation 中的 commit、ZIP 哈希及恢复结果。Git 仅用于源码维护、审计和备份；当前 public 仓库的源码下载入口仍存在，平台自动源码 ZIP 不属于验收交付包，不能替代本次定制 ZIP。本轮不创建新 tag，也不改变仓库公开性。
 
 交付包提供源码、锁文件、配置模板、数据库 migration、PowerShell 生命周期脚本、合成演示报告和 `ESG-Agent.exe`。启动器只负责调用已交付脚本、显示进度和打开本机网页，不安装或升级任何系统依赖。
 
@@ -44,6 +46,7 @@ Ghostscript、Tesseract、`chi_sim+eng+osd` 语言包和 OCRmyPDF 是可选 OCR 
 
 ```powershell
 Get-FileHash ./esg-agent-1.5-windows-x64.zip -Algorithm SHA256
+Get-FileHash ./esg-agent-1.5-attestation.json -Algorithm SHA256
 Get-Content ./esg-agent-1.5-SHA256SUMS.txt
 Expand-Archive ./esg-agent-1.5-windows-x64.zip ./esg-agent-1.5
 cd ./esg-agent-1.5
@@ -54,7 +57,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 ./scripts/delivery/Test-EsgAgent.ps1
 ```
 
-第一条命令的哈希必须与 checksum 文件一致。解压后的 `release-manifest.json` 可逐文件核对交付内容。preflight 在尚未初始化时会报告 `INITIALIZATION_REQUIRED:*` warning；基础工具、Docker、固定版本或端口不满足时仍会失败。
+前两条命令得到的 ZIP 与旁路证明哈希必须分别与 checksum 文件中的对应条目一致，确认后再解压。解压后的 `release-manifest.json` 可逐文件核对交付内容，其 commit 应与 attestation 一致。preflight 在尚未初始化时会报告 `INITIALIZATION_REQUIRED:*` warning；基础工具、Docker、固定版本或端口不满足时仍会失败。
 
 按顺序逐条执行；出现错误时停止，不继续启动。归档须解压到新的完整目录，不能覆盖已有安装。默认端口为 PostgreSQL 5432、后端 8000、前端 3000；冲突时见运维文档修改配置，不结束不明进程。checksum 证明文件一致性，接收方仍须通过授权渠道确认归档来源；当前 EXE 没有以安装程序形式分发，不绕过系统安全警告。
 

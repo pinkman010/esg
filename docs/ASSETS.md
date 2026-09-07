@@ -186,6 +186,8 @@ Get-FileHash "backend/data/reports/Envision Energy 2024-zh.pdf" -Algorithm SHA25
 
 ## 12. 1.5 发布包与迁移资产边界
 
+2026-09-07 用户确认本地定制 Windows ZIP、SHA256SUMS 和 attestation 三文件定向交付。以下“发布包”均指该定制 ZIP；不创建 GitHub Release、不上传交付附件，不提供 Git 链接作为接收方安装入口。Git 仅用于源码维护、审计和备份，仓库公开性保持 public。平台自动源码 ZIP 不适用本节的定制归档排除规则，也不属于正式验收交付包。
+
 ### 12.1 可进入发布包
 
 - Git 指定 commit 中已跟踪的源码、migration、锁文件、配置模板和文档；
@@ -200,9 +202,11 @@ Get-FileHash "backend/data/reports/Envision Energy 2024-zh.pdf" -Algorithm SHA25
 
 ### 12.2 只允许授权本地恢复
 
-Envision、Goldwind、GRI 官方 PDF、人工复核工作簿、工程 gold、真实模型评估和非公开验收截图继续按 `backend/data/manifests/assets_manifest.json` 管理。它们可以用于维护者门禁，但不进入 Release ZIP。2026-09-06 经用户批准，发布包仅允许三项精确登记的缺资产跳过：Goldwind 真实报告 E2E，以及依赖 Envision 人工复核工作簿的裁决覆盖、577 结构重建测试。具体测试名和固定原因见 `docs/delivery/CLEAN-ACCEPTANCE.md`；资产存在时仍执行原断言，其他错误不得转为跳过。维护者正式门禁必须先核对资产 SHA-256，并断言没有跳过。
+Envision、Goldwind、GRI 官方 PDF、人工复核工作簿、工程 gold、真实模型评估和非公开验收截图继续按 `backend/data/manifests/assets_manifest.json` 管理。它们可以用于维护者门禁，但不进入定制 ZIP。2026-09-06 经用户批准，发布包仅允许三项精确登记的缺资产跳过：Goldwind 真实报告 E2E，以及依赖 Envision 人工复核工作簿的裁决覆盖、577 结构重建测试。具体测试名和固定原因见 `docs/delivery/CLEAN-ACCEPTANCE.md`；资产存在时仍执行原断言，其他错误不得转为跳过。维护者正式门禁必须先核对资产 SHA-256，并断言没有跳过。
 
 2026-09-06 经用户明确批准，`backend/data/holdout/goldwind_2024_recall_gold.json` 仅从发布 ZIP 排除；仓库原文件、Git 历史及维护用途保留。该文件包含 5 条工程人工标注样本，不能因已被 Git 跟踪而自动随包分发。两份产品裁决 CSV 的批准仅适用于上节列出的精确路径，不扩展到 `manual/`、`baselines/`、其他工程 gold 或真实模型响应。
+
+2026-09-07 已核实仓库为 public，上述 Goldwind 工程 gold JSON 已在公开远端，源码下载入口仍存在。当前决定仅控制定制 ZIP 的内容和定向交付渠道，不隐藏源码、不移除 Git 原件或历史、不改变仓库公开性；不发送链接不等于该文件无法被访问。
 
 ### 12.3 运行时与备份
 

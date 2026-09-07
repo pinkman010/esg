@@ -4,6 +4,8 @@
 
 本交付面向单机 Windows demo 运行。PowerShell 脚本是可审计的唯一生命周期实现，`ESG-Agent.exe` 只映射固定动作。数据库由 Docker Compose 管理，后端和前端作为隐藏的本机进程运行。
 
+2026-09-07 确认通过本地定制 Windows ZIP、SHA256SUMS、attestation 三文件向授权接收方交付；安装或恢复时成套保留并核对 commit 与哈希。Git 仅用于源码维护、审计和备份，不提供 Git 链接作为接收方安装入口，不创建新 tag、GitHub Release 或上传交付附件。仓库保持 public，平台自动源码 ZIP 不能替代定制交付包；业务备份仍按第 4 节单独授权和管理。
+
 关键相对位置：
 
 | 内容 | 位置 |

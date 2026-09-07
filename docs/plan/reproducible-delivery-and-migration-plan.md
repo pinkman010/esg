@@ -1,12 +1,12 @@
 # ESG-Agent 1.5 可复现交付与迁移实施计划
 
-> 执行约定：按 executing-plans 及独立实现/审查技能逐项执行。本计划在 2026-09-06 校准；Task 1–10 的步骤框保留为原实施设计，不代表需要重做。第 2.4 节是执行前历史快照，Task 11 当前事实以第 2.5 节及产品验收记录为准。
+> 执行约定：按 executing-plans 及独立实现/审查技能逐项执行。本计划于 2026-09-07 按已批准的定向交付渠道校准；Task 1–10 的步骤框保留为原实施设计，不代表需要重做，其中旧 Release/tag 设想由本次决策替代。第 2.4 节是执行前历史快照，Task 11 当前事实以第 2.5 节及产品验收记录为准。
 
 **目标：** 将当前冻结的单报告 ESG 产品基线交付为可追溯、可初始化、可迁移、可验证的 1.5 版本；保留本机双击启动的 C# 轻量入口，通过同机应用级隔离验收，验证已满足系统依赖的授权接收方能够从交付包恢复同一套产品行为。
 
-**执行状态：** Task 1–10 已完成实施、合并和分支/worktree 收尾；Corepack 初始化与重复双击打开网页的后续修复已纳入 `main`。Task 11 已获连续执行授权，维护者完整门禁、候选包应用隔离与备份恢复、桌面/移动产品闭环已有证据，当前按用户批准的资产边界完成最终归档。默认浏览器标签数量保留人工确认项，不自动创建 tag、发布 release 或 push。
+**执行状态：** Task 1–10 已完成实施、合并和分支/worktree 收尾；Corepack 初始化与重复双击打开网页的后续修复已纳入 `main`。Task 11 的维护者完整门禁、candidate-04 完整验收、桌面/移动产品闭环及 `efedcdb` 的 final-01 恢复复验已有证据。2026-09-07 用户已批准定向交付文档同步、重建 ZIP，随后合并 `main` 并 push 源码备份；本快照尚未执行新包复验和源码同步，结果由新旁路证明登记。默认浏览器标签数量保留观测限制，不创建新 tag 或 GitHub Release，不上传交付附件。
 
-**架构：** 采用两层交付。发布压缩包是接收方入口，包含源码、锁文件、配置模板、PowerShell 运维脚本、C# 轻量启动器、合法合成演示报告、文档和校验清单；Git 仓库、固定提交和 `v1.5` tag 构成审计底座。启动器只调用同一套 PowerShell 生命周期脚本并打开本机网页，Docker Compose 本阶段只管理固定版本的 PostgreSQL/pgvector，后端、前端和可选 OCR 工具继续在 Windows 本机运行。
+**架构：** 采用两层交付。本地定制 Windows ZIP、SHA256SUMS、attestation 三文件是授权接收方的唯一正式交付输入，ZIP 包含源码、锁文件、配置模板、PowerShell 运维脚本、C# 轻量启动器、合法合成演示报告、文档和校验清单；Git 仓库和固定 commit 用于源码维护、审计和备份，不提供 Git 链接作为接收方安装入口。启动器只调用同一套 PowerShell 生命周期脚本并打开本机网页，Docker Compose 本阶段只管理固定版本的 PostgreSQL/pgvector，后端、前端和可选 OCR 工具继续在 Windows 本机运行。
 
 **技术栈：** Windows 11 x64、Windows PowerShell 5.1、可选 PowerShell 7、.NET Framework 4.8.1、C#、Python 3.11、uv、Node.js、pnpm、PostgreSQL 16、pgvector、FastAPI、Alembic、Next.js、Docker Compose；OCRmyPDF、Ghostscript 和 Tesseract 保持默认关闭的可选能力。
 
@@ -25,15 +25,15 @@
 
 | 层级 | 形式 | 定位 | 本阶段结论 |
 | --- | --- | --- | --- |
-| 第一层 | Git 仓库 + 固定 commit + `v1.5` tag | 源码追溯和后续维护 | 必须提供 |
-| 第二层 | `esg-agent-1.5-windows-x64.zip` + SHA-256 | 授权接收方的主要安装入口 | 主要交付物 |
+| 维护层 | Git 仓库 + 固定 commit | 源码维护、审计和备份 | 不作为接收方安装入口 |
+| 交付层 | `esg-agent-1.5-windows-x64.zip` + SHA256SUMS + attestation | 授权接收方的唯一正式交付输入 | 本地定向三文件 |
 | 便捷入口 | ZIP 根目录 `ESG-Agent.exe` | 已完成初始化环境的一键启动、状态和停止 | 本阶段提供 |
 | 数据库依赖 | 固定镜像的 PostgreSQL/pgvector Compose | 降低 Windows 数据库安装差异 | 本阶段保留 |
 | 全栈 Docker | PostgreSQL、后端、前端和 OCR 全部容器化 | 跨平台或集中部署 | 本阶段延期 |
 
 延期全栈 Docker 的依据：当前后端、前端均按 Windows 本机工具链验收；OCRmyPDF、Ghostscript、Tesseract 中文语言包、PDF 页面渲染、Windows 挂载路径和离线镜像会显著扩大交付面。只有出现跨平台部署、统一 OCR 容器或离线镜像的明确需求时，才重新立项评估。
 
-轻量启动器不承担依赖安装、Docker Desktop 安装或升级、数据库初始化、schema migration、自动更新和卸载。本机一键启动里程碑已完成，当前进行 Task 11 最终归档收尾。Task 11 在当前已满足系统依赖的 Windows 上使用全新解压目录、项目依赖、配置、Compose project 和 volume，验证交付包独立恢复。可使用已安装的系统工具及校验一致的依赖下载缓存，并记录使用情况；不得复制已有 `.venv`、`node_modules`、`.env` 或应用数据。这属于应用层等价隔离，不证明全新 Windows 的系统依赖安装、无缓存下载或完全离线安装。
+轻量启动器不承担依赖安装、Docker Desktop 安装或升级、数据库初始化、schema migration、自动更新和卸载。本机一键启动里程碑已完成，当前正按 2026-09-07 定向交付决策推进 Task 11 新快照归档与源码同步。Task 11 在当前已满足系统依赖的 Windows 上使用全新解压目录、项目依赖、配置、Compose project 和 volume，验证交付包独立恢复。可使用已安装的系统工具及校验一致的依赖下载缓存，并记录使用情况；不得复制已有 `.venv`、`node_modules`、`.env` 或应用数据。这属于应用层等价隔离，不证明全新 Windows 的系统依赖安装、无缓存下载或完全离线安装。
 
 ## 2. 基线、版本与支持范围
 
@@ -44,12 +44,12 @@
 - 工作区审计时只有未跟踪文件 `首页.png`；该文件不得修改、删除、加入索引或进入归档。
 - 最终交付 commit 将由归档工具在构建时读取 `git rev-parse HEAD` 并写入版本清单，不在计划中预填尚未产生的提交号。
 - 最近正式发布 tag 仍为 `v1.3.1`；`v1.5` 尚不存在。历史 tag 不移动、不覆盖、不删除。
-- 完整验收通过并获得用户单独批准后，才允许创建 `v1.5` tag；本计划实施过程不自动创建 tag、release 或 push。
+- 2026-09-07 已确认当前固定 commit 足够追溯，本轮不创建新 tag；`delivery/release-policy.json` 的 `git_tag: v1.5` 保留为标签名，不修改 policy。用户已批准随后合并 `main` 并 push 源码备份，实际结果另行登记；不创建 GitHub Release、不上传交付附件、不改变仓库公开性。
 
 ### 2.2 版本策略
 
 - 对外版本只保留一位小数，本次公开版本为 **1.5**。
-- Git tag、归档名、交付文档和产品发布说明统一使用 `v1.5` 或 `1.5`。
+- 归档名、交付文档和产品说明统一使用 `1.5`；`v1.5` 仅为 policy 保留标签名，本轮不创建标签。
 - npm 与 Python 包元数据使用 `1.5.0`，满足工具格式要求；OpenAPI `info.version` 同步为 `1.5.0`。
 - 后续兼容性交付可使用 `1.6`、`1.7`；只有产品边界、数据模型或部署架构发生重大变化时才使用 `2.0`。
 
@@ -115,7 +115,9 @@ Docker Desktop 升级不纳入自动化脚本。对保有业务数据的开发�
 - 用户批准仅允许三个精确缺资产测试在 ZIP 中 skip；维护者必须安装授权资产并执行全部断言，不以缺资产跳过替代语义回归。
 - 用户进一步明确批准：从 ZIP 精确排除 `backend/data/holdout/goldwind_2024_recall_gold.json`，保留仓库原文件；两份已登记的结构方法/结果裁决 CSV 允许随包分发。原始 Sol/Pro 工作簿及建议表继续排除，详见 `docs/ASSETS.md` 第 12 节。
 - 实际浏览器闭环与重复双击 PID 幂等已留证；默认 Doubao 标签数量未直接观测，交互 Docker 版本警告差异未确定原因。最终旁路证明记录限制，不以自动测试代替真实人工观测。
-- 最终 ZIP 从干净 commit 重建及复验尚待执行；外层 hash、最终 commit 和最后一轮恢复结果写入旁路证明，受版本控制文档不记录自身最终 ZIP 的 hash。最终发布动作与工作区清理等待明确批准，保留本轮证据和授权资产。
+- 既有最终归档来源 commit 为 `efedcdb6de4e58cc6b480c61e093d0b7f072964e`，final-01 于 2026-09-06 完成 `RecoveryOnly`；它属于旧文档快照，不自动覆盖本次渠道同步后的归档。新文档提交、新 ZIP 构建与复验的 commit、外层 hash、实际结果和时间写入新旁路证明，受版本控制文档不记录自身最终 ZIP 的 hash。
+- 2026-09-07 用户确认本地三文件定向交付，并已批准文档同步、ZIP 重建以及随后合并 `main`、push 源码备份；本快照未执行这些后续构建、复验或源码同步，不写成已完成，更不表示已向具体接收方传输。完成条件调整为包与证明一致、源码同步确认及限制披露，无需新增 Release 批准。
+- 仓库已核实为 public，源码下载入口及 Goldwind 工程 gold JSON 已在公开远端；不发 Git 链接不等于隐藏源码。平台自动源码 ZIP 不经过定制资产筛选，不是正式验收交付包。保留仓库公开性、Git 原件及历史，不创建新 tag 或 GitHub Release，不上传交付附件。
 
 ## 3. 数据、密钥与运行边界
 
@@ -152,7 +154,7 @@ enable_ocr=false
 ### 3.3 资产分类
 
 1. **发布包内资产**：已跟踪源码、GRI 运行时 manifest、前端静态图片、合成演示报告及其来源和 SHA-256，以及用户明确批准的两份产品方法裁决 CSV；Git 已跟踪状态本身不代表分发授权。
-2. **授权维护者本地资产**：Envision、Goldwind、GRI 原始标准、人工复核工作簿和语义回归基线。继续受 `backend/data/manifests/assets_manifest.json` 管理，不进入公开发布包。
+2. **授权维护者本地资产**：Envision、Goldwind、GRI 原始标准、人工复核工作簿和语义回归基线。继续受 `backend/data/manifests/assets_manifest.json` 管理，不进入定制交付包；Goldwind 工程 gold JSON 的已跟踪原件和公开 Git 历史保留。
 3. **运行时数据**：上传副本、派生 OCR PDF、导出、日志、数据库 dump 和测试输出。源码发布包默认排除；本地备份可在操作员明确执行后单独生成。
 4. **禁止资产**：真实 `.env`、API key、数据库密码、非公开模型响应、未授权报告、当前本机数据库和 `首页.png`。
 
@@ -201,7 +203,7 @@ enable_ocr=false
 - `docs/product/v1.5-reproducible-delivery-acceptance.md`：最终事实记录；实施前只创建结构，最终验收后填写实际命令结果。
 - `ESG-Agent.exe`：位于仓库和 ZIP 根目录的已核验启动器二进制；不含密钥、配置或业务数据。
 
-以下文件由验收工具生成到被忽略的 `tmp/release/`，不加入 Git：
+以下文件由验收工具生成到被忽略的 `tmp/` 下本次独立交付目录，不加入 Git；2026-09-07 使用 `tmp/release-direct-20260907/`，旧 `tmp/release/` 保留：
 
 - `esg-agent-1.5-windows-x64.zip`：最终发布归档。
 - `esg-agent-1.5-attestation.json`：最终 commit、归档 SHA-256、工具版本和验收结果的旁路证明。
@@ -1266,7 +1268,7 @@ git commit -m "chore: prepare 1.5 delivery metadata"
 
 ## 16. Task 11：执行最终归档与同机应用级隔离验收
 
-**状态：最终归档收尾。** 隔离编排及恢复守卫已实现，按批准资产边界构建的 candidate-04 完整自动门禁与两实例恢复通过：维护者 1064/0、包内 1061/3，测试身份清单一致。用户已批准 Goldwind 工程 gold 仅从 ZIP 排除和两份产品裁决 CSV 分发。本文保留最终重建前的步骤快照；Step 11–12 的实际复验与停止点由归档旁路证明登记，避免回写最终 ZIP。事实、失败记录和人工观测限制见 `docs/product/v1.5-reproducible-delivery-acceptance.md`。本任务复用本机已验证的系统工具和依赖下载缓存，从 ZIP 在空项目目录、新 PostgreSQL 实例和新 volume 中重建应用。该范围不包含新 Windows 安装、无缓存安装、完全离线安装或 `setup.exe`；不得将验收结果外推到这些场景。预计耗时记录为本次实际安装、构建与测试时间，不承诺干净机器安装时长。
+**状态：定向交付新快照收尾。** 隔离编排及恢复守卫已实现，按批准资产边界构建的 candidate-04 完整自动门禁与两实例恢复通过：维护者 1064/0、包内 1061/3，测试身份清单一致；`efedcdb` 的 final-01 `RecoveryOnly` 也已通过。用户已批准 Goldwind 工程 gold 仅从 ZIP 排除、两份产品裁决 CSV 分发，并于 2026-09-07 确认本地定向交付及源码合并、push。本文保留新文档提交前的步骤快照；Step 11–12 对新快照的实际复验、源码同步及完成状态由新旁路证明登记，避免回写最终 ZIP。事实、失败记录和人工观测限制见 `docs/product/v1.5-reproducible-delivery-acceptance.md`。本任务复用本机已验证的系统工具和依赖下载缓存，从 ZIP 在空项目目录、新 PostgreSQL 实例和新 volume 中重建应用。该范围不包含新 Windows 安装、无缓存安装、完全离线安装或 `setup.exe`；不得将验收结果外推到这些场景。预计耗时记录为本次实际安装、构建与测试时间，不承诺干净机器安装时长。
 
 **文件：**
 
@@ -1283,7 +1285,7 @@ git commit -m "chore: prepare 1.5 delivery metadata"
 
 - [x] **Step 1：实现隔离验收编排**
 
-隔离工作目录只允许创建在 `tmp/clean-acceptance/<run-id>/` 下，分别容纳首次恢复目标与备份恢复目标。每个目标使用独立 Compose project、独立 volume、独立配置和进程清单。运行前解析并核对目标绝对路径确实位于该目录；不得删除工作区根目录、用户目录或现有 Compose volume。旁路证明最终输出到 `tmp/release/`。
+隔离工作目录只允许创建在 `tmp/clean-acceptance/<run-id>/` 下，分别容纳首次恢复目标与备份恢复目标。每个目标使用独立 Compose project、独立 volume、独立配置和进程清单。运行前解析并核对目标绝对路径确实位于该目录；不得删除工作区根目录、用户目录或现有 Compose volume。本轮归档与旁路证明输出到实施工作区的 `tmp/release-direct-20260907/`，重复构建使用 `tmp/repeat-direct-20260907/`；最终三文件复制到主项目的 `tmp/release-task11-20260907/`，旧归档及证据保留。
 
 验收应用输入只能是刚生成的 ZIP 和 SHA 文件，不能复制当前工作区的 `.venv`、`node_modules`、`.next`、`.env`、数据库或 runtime。允许复用 uv、Corepack、pnpm 下载缓存和已缓存且 digest 匹配的 PostgreSQL 镜像；允许联网补齐锁定依赖，必须记录是否命中缓存、联网情况及安装耗时。
 
@@ -1452,35 +1454,33 @@ git add docs/product/v1.5-reproducible-delivery-acceptance.md
 git commit -m "docs: record 1.5 delivery acceptance"
 ```
 
-- [ ] **Step 11：从最终 commit 重建并复验**
+- [ ] **Step 11：从定向交付新快照 commit 重建并复验**
 
 从新的最终 `HEAD` 重建 ZIP，重新运行内部 manifest、空库 migration、health、合成演示闭环和备份恢复。最终归档的完整 SHA-256、最终 commit、实际计数和时间写入归档旁的 `esg-agent-1.5-attestation.json`；该旁路证明不放回 ZIP，也不加入 Git，因此不存在自引用 hash。
 
-`esg-agent-1.5-SHA256SUMS.txt` 至少列出最终 ZIP 与旁路证明文件。发布前再次验证：
+旧 `efedcdb` 的 final-01 记录保留；本步骤对 2026-09-07 新文档快照重新执行，不因旧包通过而勾选。`esg-agent-1.5-SHA256SUMS.txt` 列出最终 ZIP 与旁路证明文件，三文件成套保留。交付前再次验证：
 
 ```powershell
-Get-FileHash tmp/release/esg-agent-1.5-windows-x64.zip -Algorithm SHA256
-Get-Content tmp/release/esg-agent-1.5-SHA256SUMS.txt
+Get-FileHash tmp/release-direct-20260907/esg-agent-1.5-windows-x64.zip -Algorithm SHA256
+Get-Content tmp/release-direct-20260907/esg-agent-1.5-SHA256SUMS.txt
 git status --short
 ```
 
-预期：tracked worktree 无差异；`首页.png` 仍为未跟踪；归档与旁路证明只存在于被忽略的 `tmp/release/`。
+预期：tracked worktree 无差异；主项目 `首页.png` 仍为未跟踪；新归档与旁路证明仅保存在 `tmp/` 下本次独立交付目录，复制前后校验一致，不覆盖旧 `tmp/release/` 或 2026-09-06 证据。
 
-- [ ] **Step 12：建立发布停止点**
+- [ ] **Step 12：确认定向交付包并同步源码**
 
-向用户汇报：最终 commit、所有门禁结果、归档 SHA-256、Git/工作区/远端状态、排除资产和剩余限制。此处必须停止并等待用户明确批准。
+2026-09-07 决策替代旧“等待公开发布批准后创建 `v1.5` tag、push tag、创建 Release”的路线；这些旧计划动作未执行，也不再作为本阶段门槛。用户已批准本地三文件定向交付及源码 `main` 合并、push，无需重新等待 Release 批准。
 
-获得批准后才可分别执行：
+Step 11 完成后，按已批准范围合并交付 commit 到 `main`，再执行源码备份：
 
 ```powershell
-git tag -a v1.5 -m "ESG-Agent 1.5 reproducible delivery"
 git push origin main
-git push origin v1.5
 ```
 
-tag、push 和托管平台 release 是三个外部状态变更，应按用户批准范围执行；没有批准时一个都不执行。
+核对本地 `main` 与远端一致并包含交付 commit，再形成最终旁路证明及 SHA256SUMS；记录交付渠道、未创建新 tag/Release、未上传附件、未改变公开性和实际传输状态。仅备好三文件不表示具体接收方已经收件；本快照不勾选尚未执行的合并、push 或新包复验。
 
-创建 tag 后重新构建一次归档，结果必须与批准前的 ZIP SHA-256 相同；随后把旁路证明的 `git_tag` 更新为 `v1.5` 并重新生成 `SHA256SUMS.txt`。tag 本身不得改变归档 payload。
+向用户交付三文件位置、最终 commit、归档 SHA-256、实际门禁及恢复结果、Git/工作区/远端状态、排除资产和剩余限制。本轮 `git_tag` 保持未创建；证明中的未发布状态应明确表示未创建 GitHub Release，不能与本地定向包是否准备完成混淆。
 
 ## 17. 提交拆分
 
@@ -1528,12 +1528,12 @@ tag、push 和托管平台 release 是三个外部状态变更，应按用户批
 
 只有以下条件全部满足，阶段才能完成：
 
-1. 在第 1 节限定的 Windows 系统依赖已满足前提下，授权接收方仅依据 ZIP、checksum 和文档完成应用恢复；不将结果表述为全新 Windows 或离线安装已验证。
-2. Git commit、`v1.5` tag、内部 `1.5.0` 元数据和归档清单一致。
+1. 在第 1 节限定的 Windows 系统依赖已满足前提下，仅依据定制 ZIP、checksum 和包内文档完成同机应用级隔离恢复，配套 attestation 记录结果；不将结果表述为具体接收方已收件、全新 Windows 或离线安装已验证。
+2. 固定 Git commit、内部 `1.5.0` 元数据、定制 ZIP 清单、SHA256SUMS 和 attestation 一致；无需创建 `v1.5` tag。
 3. Python、Node、pnpm、uv、.NET Framework、C# 编译器指纹、Docker Desktop/Engine/Compose、PostgreSQL、pgvector 和可选 OCR 版本可核对；恢复来源与接收方目标明确分列。
 4. 空 PostgreSQL 数据库升级到 `0012_chunk_embeddings`。
 5. 临时库 `0012 → 0011 → 0012` 验证通过，真实库回滚使用备份恢复。
-6. 配置端口不受监听冲突或 Windows 排除范围影响，后端、前端、数据库 health 全部通过；C# 启动器能够幂等启动、查询状态、停止当前目录应用，每次双击打开一次本机网页，重复双击不增加服务进程。
+6. 配置端口不受监听冲突或 Windows 排除范围影响，后端、前端、数据库 health 全部通过；C# 启动器能够幂等启动、查询状态、停止当前目录应用，每次启动调用一次浏览器的契约通过自动测试，真实重复双击不增加服务进程；默认浏览器新增标签数量未直接观测的限制明确保留。
 7. 合成演示样本完成上传、metadata、分析、核查、人工复核、整改、草稿、下载和审计。
 8. 结构保持 `577/499/78/0`，维护者语义门禁保持 0 global fallback、0 新增 false disclosed、0 新增 wrong source page。
 9. 演示运行没有 DeepSeek、SiliconFlow、OCRmyPDF 或 VLM 调用。
@@ -1541,11 +1541,11 @@ tag、push 和托管平台 release 是三个外部状态变更，应按用户批
 11. 内外 checksum、版本清单、launcher manifest 和文件清单全部一致；同一 commit 连续生成的 ZIP SHA-256 相同。
 12. 数据库与运行文件备份恢复在新目标环境验证成功，原 volume 身份和数据计数经过核对。
 13. 后端测试与 Ruff、前端 lint/typecheck/test/build 全部完成，只有已登记的资产 skip 和两条既有 lint warning。
-14. 同机应用级隔离自动验收与桌面/移动浏览器人工验收均通过；所复用系统工具、下载缓存及实际联网情况完整披露。
-15. 文档、最终 commit、工作区和远端状态一致。
-16. 用户明确确认交付形式、最终归档和发布动作。
+14. 同机应用级隔离自动验收与桌面/移动产品闭环通过；所复用系统工具、下载缓存、实际联网及既有浏览器观测限制完整披露，不把未直接观测或未重启写成通过。
+15. 文档对应打包 commit，合并后的本地 `main` 与远端一致且包含交付 commit，工作区状态已核对。
+16. 按 2026-09-07 已批准范围形成定向交付三文件并报告实际结果；不提供 Git 安装链接，不创建新 tag/Release、不上传附件、不改变仓库公开性，向具体接收方传输状态据实登记。
 
-任一条件未满足时，状态保持“待交付验收”“验收中”或“待发布批准”，不得标记阶段交付完成。技术验收通过但尚未获准 tag/push/release 时，停在“待发布批准”；本轮计划校准结束不改变上述验收状态。
+任一当前路线必要条件未满足时，状态保持“待归档复验”或“待源码同步”，不得标记阶段交付完成。定向包一致、源码同步已确认且限制完整披露后即可结束本阶段；不再设置 tag 或 GitHub Release 批准门槛。原始证据和失败记录保留，未验证环境不扩展为支持承诺。
 
 ## 20. 明确不做事项
 
@@ -1560,7 +1560,7 @@ tag、push 和托管平台 release 是三个外部状态变更，应按用户批
 - 不打包当前本机数据库、真实业务报告、GRI 原始标准、非公开模型响应或运行时缓存。
 - 不覆盖、删改原始报告和标准资产。
 - 不处理 `首页.png`。
-- 未经用户明确批准，不创建 tag、不发布 release、不 push。
+- 本轮不创建新 tag、不创建 GitHub Release、不上传交付附件、不改变仓库公开性；只按已批准范围合并 `main` 并 push 源码备份。
 
 ## 21. 宏观执行顺序
 
@@ -1576,7 +1576,7 @@ tag、push 和托管平台 release 是三个外部状态变更，应按用户批
   → 接收方文档与 Docker 结论
   → 1.5 元数据同步
   → 同机应用级隔离验收与最终门禁
-  → 用户发布确认
+  → 定向三文件一致性确认与 main 源码同步
 ```
 
-该顺序先解决身份和数据安全，再把 C# 启动器建立在可审计脚本之上。当前已进入 Task 11 最终归档收尾，完整事实集中在产品验收记录和最终旁路证明，不重做前序任务。下一步提交实际归档及人工观测限制，停在用户最终验收和发布确认点；不增加新产品功能、安装器或全栈 Docker 改造。
+该顺序先解决身份和数据安全，再把 C# 启动器建立在可审计脚本之上。当前正按 2026-09-07 决策推进 Task 11 新快照归档及源码同步，完整事实集中在产品验收记录和最终旁路证明，不重做前序任务。下一步重建并复验定制 ZIP，合并 `main`、push 后核对远端，提交三文件和人工观测限制；不增加新产品功能、安装器或全栈 Docker 改造。

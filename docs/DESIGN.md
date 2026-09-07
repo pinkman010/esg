@@ -468,7 +468,7 @@ pnpm build
 
 v3 技术结构为 `577/499/78/0`。部分失败、失败项 retry 和服务重启恢复统一通过运行谱系有效视图形成当前产品状态；范围表、dashboard、review、export gate 和 report status 读取同一语义。失败或未生成项独立展示分析状态，不能形成虚假正式结论。dashboard 分别返回失败数、未生成数和聚合分析不完整数；旧失败数字段不扩大语义。Envision v3 gate 的 global fallback、新增 false disclosed 和新增 wrong source page 均为 0，audit 为 0 error、0 warning。后端 823 项测试和 Ruff、前端 39 个测试文件 150 项测试、typecheck 和 production build 全部通过。该历史正式基线的后端包、前端包和 OpenAPI `info.version` 统一为 `1.3.1`；当前运行时 OpenAPI 的 40 条 `/api/*` 路径已全部同步到前端生成类型。
 
-1.5 可复现交付在不改变产品语义的前提下，将后端包、前端包和 OpenAPI `info.version` 同步为 `1.5.0`，公开交付名保持 `1.5`。Task 1–10 已完成工程实现；Task 11 已取得维护者门禁、候选包独立恢复与浏览器闭环证据，最终归档及限制见 `docs/product/v1.5-reproducible-delivery-acceptance.md`。最近正式发布 tag 仍为 `v1.3.1`；用户发布确认前，不创建 `v1.5` tag 或 Release。
+1.5 可复现交付在不改变产品语义的前提下，将后端包、前端包和 OpenAPI `info.version` 同步为 `1.5.0`，交付名保持 `1.5`。Task 1–10 已完成工程实现；Task 11 已取得维护者门禁、候选包独立恢复与浏览器闭环证据，`efedcdb` 的 final-01 恢复复验已通过。2026-09-07 改为本地定向交付，新文档快照的归档与复验另行登记，事实及限制见 `docs/product/v1.5-reproducible-delivery-acceptance.md`。最近正式发布 tag 仍为 `v1.3.1`；本轮不创建新 tag 或 Release。
 
 报告级审计接口聚合报告级事件和该报告全部 run 的事件，按时间和稳定序号倒序；公开 payload 递归脱敏和截断。审计覆盖上传、metadata、profile 解析、分析、retry、人工快照、适用性、整改、草稿/正式输出和文件下载。前端使用业务中文名称，不展示原始 JSON。
 
@@ -521,7 +521,9 @@ Phase 1.5 固定使用向量候选池 Top 10、最终 context Top 5、规则与�
 
 ## 21. 可复现交付架构
 
-1.5 交付采用两层结构：Release ZIP 是授权接收方入口，Git 仓库的固定 commit 与拟定 `v1.5` tag 是审计和重建底座。tag、托管平台 Release 与正式发布结论只在本阶段交付验收完成并经用户确认后创建。
+2026-09-07 确认的 1.5 交付采用两层结构：本地定制 Windows ZIP、SHA256SUMS 和 attestation 三文件是授权接收方的唯一正式交付输入；Git 仓库与固定 commit 用于源码维护、审计和备份，不提供 Git 链接作为接收方安装入口。当前固定 commit 足够追溯，`delivery/release-policy.json` 中 `git_tag: v1.5` 仅保留标签名，不要求创建标签。本轮不创建新 tag 或 GitHub Release，不上传交付附件，不改变仓库公开性。用户已批准文档同步、归档重建及随后合并 `main`、push 源码备份；合并与远端同步必须按实际结果登记。
+
+仓库当前为 public，源码下载入口以及已跟踪的 Goldwind 工程 gold JSON 在公开远端仍存在。不发 Git 链接不产生访问隔离；平台自动源码 ZIP 未经过定制归档的资产排除和合成 PDF 生成，不作为本次验收交付包。
 
 2026-09-06 校准后的 Task 11 使用同机应用级隔离：复用已安装的 Windows 系统工具和校验一致的下载缓存，在空解压目录、独立配置、独立 PostgreSQL 实例及 volume 中恢复应用。各实例的 demo 库仍固定为 `esg_agent_demo`，不放宽已有安全校验；测试库另行隔离。验收记录须披露缓存、联网和实际耗时，不推导为全新 Windows、无缓存或完全离线安装已验证。验收清单见 `docs/delivery/CLEAN-ACCEPTANCE.md`，产品架构和规则语义保持冻结。
 
@@ -544,7 +546,7 @@ ESG-Agent.exe
 
 交付资产分为：
 
-- 可公开交付：源码、锁文件、配置模板、migration、脚本、launcher、静态前端资产、结构/规则 manifest、报告 profile 与虚构演示 PDF；
+- 可定向交付：源码、锁文件、配置模板、migration、脚本、launcher、静态前端资产、结构/规则 manifest、报告 profile、两份已批准产品裁决 CSV 与虚构演示 PDF，精确边界见 `docs/ASSETS.md` 第 12 节；
 - 授权本地回归：Envision、Goldwind、GRI 原始 PDF、人工工作簿及模型评估材料，只按 manifest 恢复，不进入 ZIP；
 - 运行与备份：真实 `.env`、数据库、上传报告、派生 OCR、导出、日志和 dump，默认排除并按授权单独迁移。
 

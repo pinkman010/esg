@@ -2,28 +2,30 @@
 
 ## 1. 当前状态
 
-截至 2026-09-06，Task 1–10 已完成工程实现和本机启动里程碑，源码与发布 ZIP 仍为候选。Task 11 正在执行同机应用级隔离验收；在本清单完整执行并留存证据、取得用户发布批准前，不得把 1.5 标记为正式发布，不创建 `v1.5` tag，不发布托管平台 Release 或 push。
+截至 2026-09-07，Task 1–10 已完成工程实现和本机启动里程碑，Task 11 的维护者门禁、candidate-04 完整验收及 `efedcdb` 的 final-01 恢复复验已通过。用户已确认本地 Windows ZIP、SHA256SUMS、attestation 三文件定向交付，并批准文档同步、重建归档及随后合并 `main`、push 源码备份。本次文档形成新快照，新 commit 的归档复验和源码同步仍须据实登记；不以旧包通过代替新包证明。
+
+接收方只以定制三文件包为正式输入，不提供 Git 安装链接；Git 仅用于源码维护、审计和备份。本轮不创建新 tag、GitHub Release 或上传交付附件，不改变仓库公开性。仓库当前为 public，平台自动源码 ZIP 及已跟踪 Goldwind 工程 gold JSON 仍可由源码入口取得；该自动源码 ZIP 不属于本清单验收的交付包。
 
 验收范围是在已满足系统依赖的 Windows 上，从 ZIP 在空项目目录、新 PostgreSQL 实例与新 volume 中恢复应用。允许复用已安装的系统工具、uv/Corepack/pnpm 下载缓存及 digest 匹配的镜像缓存，允许联网补齐锁定依赖，并记录实际使用情况。本清单不证明全新 Windows、无缓存或完全离线安装，不要求重装系统、清空缓存、自动升级 Docker Desktop 或制作 `setup.exe`。
 
 本机已有 `.env`、`.venv`、`node_modules`、数据库和 runtime 的自测不能代替本清单。自动编排入口为 `scripts/delivery/Invoke-CleanAcceptance.ps1`，恢复守卫校验当前进程清单、根目录、PID 与 UTC 启动时间，异常清单拒绝恢复。脚本实现与实际验收结论分开登记；执行事实见 [1.5 验收记录](../product/v1.5-reproducible-delivery-acceptance.md)，详细顺序见 [实施计划 Task 11](../plan/reproducible-delivery-and-migration-plan.md)。
 
-已完成维护者授权资产门禁、从干净 commit 生成候选 ZIP 后，运行：
+已完成维护者授权资产门禁、从干净 commit 生成定制 ZIP 后，本轮文档快照恢复复验使用独立目录和 run ID：
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/delivery/Invoke-CleanAcceptance.ps1 `
-  -ArchivePath tmp/release/esg-agent-1.5-windows-x64.zip `
-  -ChecksumPath tmp/release/esg-agent-1.5-SHA256SUMS.txt `
-  -RunId candidate-01 -Mode Full
+  -ArchivePath tmp/release-direct-20260907/esg-agent-1.5-windows-x64.zip `
+  -ChecksumPath tmp/release-direct-20260907/esg-agent-1.5-SHA256SUMS.txt `
+  -RunId direct-01 -Mode RecoveryOnly
 ```
 
-默认使用首次环境 `15432/18000/13000`、恢复环境 `15433/18001/13001`。脚本先检查监听和系统排除范围；端口有冲突时由操作员通过 `PostgresPort`、`BackendPort`、`FrontendPort` 及对应 `Restore*Port` 参数明确指定，不自动停用其他服务。`Full` 包含解压目录完整门禁；最终 commit 的恢复复验可使用 `RecoveryOnly`，此模式不重跑完整测试，须引用候选完整门禁证据。
+默认使用首次环境 `15432/18000/13000`、恢复环境 `15433/18001/13001`。脚本先检查监听和系统排除范围；端口有冲突时由操作员通过 `PostgresPort`、`BackendPort`、`FrontendPort` 及对应 `Restore*Port` 参数明确指定，不自动停用其他服务。`Full` 包含解压目录完整门禁；最终 commit 的恢复复验可使用 `RecoveryOnly`，此模式不重跑完整测试，须引用候选完整门禁证据。示例不代表已执行；后续运行须另选新目录和 run ID，保留旧包与失败证据。
 
 证据保存在 `tmp/clean-acceptance/<run-id>/acceptance.json` 与 `logs/`；失败目录不得复用或覆盖。脚本停止本次前后端并保留数据库、volume 与日志，浏览器验收单独执行。依赖安装可能联网；运行时外部模型仍关闭。脚本不创建 tag、不 push、不发布 Release。
 
 ## 2. 隔离要求
 
-- 应用恢复输入只允许固定 commit 构建的候选 ZIP 和配套 SHA256SUMS；最终归档须按同样要求复验。
+- 应用恢复输入只允许固定 commit 构建的定制 ZIP 和配套 SHA256SUMS；完成复验后补齐 attestation 并更新 SHA256SUMS，形成定向交付三文件，最终归档须按同样要求复验。
 - 使用 `tmp/clean-acceptance/<run-id>/` 下的独立首次恢复与备份恢复目录，各自使用独立配置、Compose project、PostgreSQL 实例、volume 和进程清单。创建、复制或清理前先核对目标路径确实位于隔离根目录内。
 - 每个隔离实例的 demo 库仍固定为 `esg_agent_demo`，不放宽 demo 安全校验。测试数据库另行隔离，迁移往返使用 `esg_agent_migration_test_` 前缀的临时库；不得使用现有业务库测试。
 - 不复制开发工作区 `.env`、`.venv`、`node_modules`、`.next`、数据库或 runtime；允许下载缓存不等于允许复制已安装项目依赖。
@@ -93,4 +95,4 @@ Task 11 将候选验收事实写入 `docs/product/v1.5-reproducible-delivery-acc
 
 ## 6. 通过与终止条件
 
-全部步骤通过且文档与最终 commit/归档一致后，进入“待发布批准”；向用户提交实际结果、归档校验、Git/远端状态、排除资产和剩余限制。只有用户明确确认交付形式及相应发布动作后，才可按批准范围创建 tag、push 或发布 Release。任一校验不一致、volume 身份不明、密钥或非公开数据出现、默认外部调用发生时立即停止，不发布、不清空现有环境，也不降低产品门禁。
+完成本清单要求的验证并披露已登记的浏览器与环境限制，文档、固定 commit、定制 ZIP、SHA256SUMS 和 attestation 一致后，按 2026-09-07 已批准范围完成 `main` 合并及源码 push，并核对远端包含交付 commit。向用户提交三文件、实际验证结果、源码同步状态和剩余限制即可结束当前交付路线，无需新增 tag 或 GitHub Release 批准。合并或 push 未执行、归档复验未完成时明确保留待完成状态，不假称成功。任一校验不一致、volume 身份不明、密钥或非公开运行数据进入包内、默认外部调用发生时立即停止，不清空现有环境，也不降低产品门禁。

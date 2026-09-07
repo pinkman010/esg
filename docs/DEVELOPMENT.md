@@ -8,7 +8,7 @@ v1.3.1 发布门禁按顺序执行，避免 PostgreSQL、pytest、前端构建�
 
 完整发布范围、限制和终止条件见 `docs/product/v1.3.1-final-release-acceptance.md`；`docs/product/v1.3-final-release-acceptance.md` 保留为历史发布记录。
 
-1.5 可复现交付已完成 Task 1–10 工程实现。后端包、前端包和 OpenAPI `info.version` 使用 `1.5.0`，公开交付名保持 `1.5`。Task 11 已取得维护者完整门禁、候选 ZIP 空库恢复与备份恢复、桌面/移动产品闭环证据，当前进行最终归档收尾。实际计数、证据身份和未验证项见 `docs/product/v1.5-reproducible-delivery-acceptance.md`。未创建 `v1.5` tag 或 Release，最近正式发布 tag 继续保持 `v1.3.1`；前述历史门禁不替代本轮结果。
+1.5 可复现交付已完成 Task 1–10 工程实现。后端包、前端包和 OpenAPI `info.version` 使用 `1.5.0`，交付名保持 `1.5`。Task 11 已取得维护者完整门禁、候选 ZIP 空库恢复与备份恢复、桌面/移动产品闭环证据，`efedcdb` 的 final-01 恢复复验已通过。2026-09-07 用户确认本地定向三文件交付；本次新文档快照提交后重建并复验归档，再按已批准范围合并 `main`、push 源码备份。实际计数、源码同步状态和未验证项见 `docs/product/v1.5-reproducible-delivery-acceptance.md` 及旁路证明。本轮不创建新 tag 或 Release，最近正式发布 tag 继续保持 `v1.3.1`；前述历史门禁不替代本轮结果。
 
 ## 1. 本地开发方式
 
@@ -790,10 +790,12 @@ uv run --no-sync python -m src.tools.evaluate_shadow_rag `
 
 接收方流程与开发流程分开维护：
 
-- 接收方以 `docs/delivery/INSTALL-WINDOWS.md` 为入口，使用 release ZIP、`Test-Preflight.ps1`、`Initialize-Environment.ps1` 和 `ESG-Agent.exe`；
+- 接收方从授权渠道取得定制 Windows ZIP、SHA256SUMS 和 attestation 三文件，以包内 `docs/delivery/INSTALL-WINDOWS.md` 为入口，使用 `Test-Preflight.ps1`、`Initialize-Environment.ps1` 和 `ESG-Agent.exe`；不提供 Git 链接作为安装入口；
 - 开发者可继续使用本文件既有的逐服务命令，但必须加载 demo 配置并保持外部能力关闭；
 - 运维与恢复统一使用 `scripts/delivery/`，不得在启动器二进制中复制数据库或服务逻辑；
 - 全栈 Docker 延期，当前 Compose 只管理 PostgreSQL/pgvector。
+
+Git 仅用于源码维护、审计和备份。仓库当前为 public，平台源码下载入口及已跟踪的 Goldwind 工程 gold JSON 仍在公开远端；不发送链接不隐藏源码。平台自动源码 ZIP 不经过定制归档资产筛选，不能替代正式交付包。本轮不创建 GitHub Release、不上传交付附件、不改公开性、不创建新 tag；policy 中 `v1.5` 保留为标签名，追溯使用固定 commit。
 
 固定版本的唯一机器可读来源为 `delivery/toolchain-lock.json`：Python 3.11.14、uv 0.9.28、Node.js 24.15.0、Corepack 0.34.6、pnpm 11.19.0、PostgreSQL 16.14、pgvector 0.8.4、Docker Desktop 接收方最低 4.89.0。PowerShell 7 是维护者可选工具；接收脚本和 launcher 固定兼容系统 Windows PowerShell 5.1。
 
@@ -834,12 +836,18 @@ cd backend
 uv run --no-sync python -m src.tools.build_release_archive `
   --repo-root .. `
   --commit HEAD `
-  --output-dir ../tmp/release
+  --output-dir ../tmp/release-direct-20260907
 ```
 
-输出 ZIP、SHA256SUMS、解压审计和合成演示结果只保存在 `tmp/` 或 runtime。候选包不得包含 `.env`、密钥、数据库 dump、授权原始报告、人工工作簿、模型响应、上传缓存、派生 OCR、日志、`首页.png` 或额外安装程序。
+输出 ZIP、SHA256SUMS、attestation、解压审计和合成演示结果只保存在 `tmp/` 或 runtime。本轮重复构建使用 `tmp/repeat-direct-20260907/`，最终三文件复制到主项目 `tmp/release-task11-20260907/`；旧 `tmp/release/` 和历史验收目录保留，后续运行应另选新目录。正式定向交付只取 ZIP、SHA256SUMS、attestation 三文件，不上传 Git 或 Release 附件。候选包不得包含 `.env`、密钥、数据库 dump、授权原始报告、人工工作簿、模型响应、上传缓存、派生 OCR、日志、`首页.png` 或额外安装程序。
 
 ## 13. 开发日志
+
+### 2026-09-07 定向交付渠道同步
+
+- 用户确认本地 Windows ZIP、SHA256SUMS、attestation 三文件定向交付；Git 仅保留源码维护、审计和备份用途，不提供接收方 Git 安装链接，不创建新 tag、GitHub Release 或上传交付附件，也不更改仓库公开性。
+- 仓库已为 public，已跟踪的 Goldwind 工程 gold JSON 仍在公开远端；只从定制 ZIP 排除，保留 Git 原件和历史。两份登记 CSV 允许随包，原始报告、工作簿、密钥与运行数据继续不分发。
+- 原 `efedcdb` 归档的 final-01 `RecoveryOnly` 已通过；本次仅同步文档，新 commit 的 ZIP 重建、恢复复验和获批的 `main` 合并、源码 push 尚待执行，结果由新旁路证明登记。默认外部能力关闭，既有门禁及浏览器观测限制保持原记录。
 
 ### 2026-09-06 Task 11 交付验收与资产授权收尾
 

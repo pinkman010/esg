@@ -2,19 +2,21 @@
 
 ## 1. 结论与排序
 
-1. 方案 B：Release ZIP + 固定依赖 + PowerShell + C# 轻量启动器，作为主要接收方交付。
-2. 方案 A：Git clone + 固定 commit/tag，作为维护、审计和重建入口。
+1. 方案 B：本地定制 Windows ZIP + SHA256SUMS + attestation，配合固定依赖、PowerShell 和 C# 轻量启动器，作为授权接收方的唯一正式交付。
+2. 方案 A：Git + 固定 commit，仅作为源码维护、审计和备份入口，不提供 Git 链接供接收方安装。
 3. 方案 C：PostgreSQL、后端、前端全栈 Docker Compose，延期。
 
 选择依据是授权接收方能恢复相同行为，同时把环境差异、非公开数据、密钥和运维复杂度控制在可验证范围。当前 Compose 只封装固定 digest 的 PostgreSQL/pgvector；后端、前端和默认关闭的 OCR 工具继续运行在 Windows 本机。
+
+2026-09-07 已确认本轮不创建新 tag 或 GitHub Release，不上传交付附件、不更改仓库公开性。仓库当前为 public，源码下载入口及已跟踪的 Goldwind 工程 gold JSON 仍存在；不发送链接不隐藏源码。平台自动源码 ZIP 未经过定制资产排除，不作为验收交付包；源码 `main` 合并和 push 备份已获批准，实际完成状态另行核对。
 
 2026-09-06 Task 11 已取得同机应用级隔离恢复证据：复用已安装系统工具与校验一致的下载缓存，从 ZIP 在新目录、独立配置和数据库实例/volume 中恢复应用，不复制现有 `.env`、项目依赖目录或运行数据。实际耗时与限制见 [1.5 验收记录](../product/v1.5-reproducible-delivery-acceptance.md)。本阶段不要求清缓存计时、新 Windows 安装、完全离线安装或 `setup.exe`；全栈 Docker 延期结论不变。验收范围见 [同机应用级隔离验收](CLEAN-ACCEPTANCE.md)。
 
 ## 2. 方案总体比较
 
-| 维度 | A：Git clone | B：Release ZIP | C：全栈 Compose |
+| 维度 | A：维护者 Git | B：定向 Windows ZIP | C：全栈 Compose |
 | --- | --- | --- | --- |
-| 接收门槛 | 需要 Git 与 commit/tag 操作 | 解压、初始化、双击 EXE | 需要构建/拉取多镜像并处理挂载 |
+| 接收门槛 | 维护者需要 Git 与 commit 操作 | 核对三文件、解压、初始化、双击 EXE | 需要构建/拉取多镜像并处理挂载 |
 | 审计性 | 最强，可直接查看历史 | manifest + checksum + 固定 commit | 还需镜像 digest、SBOM 和构建链 |
 | 未跟踪文件风险 | 接收方需理解工作区 | 构建器只读 commit，默认排除 | build context 需另建严格规则 |
 | Windows 体验 | 适合维护者 | 当前最合适 | 路径、卷和 Docker Desktop 状态更复杂 |
